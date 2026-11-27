@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light" data-font="sans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>RSVP Reader — скорочтение</title>
+<script src="./vendor/pdf.min.js"></script>
+<script src="./vendor/jszip.min.js"></script>
+
+  <meta name="theme-color" content="#121212" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="RSVP" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="stylesheet" href="app.css" />
+
+</head>
+<body>
+<div id="topline"><div id="topline-fill"></div></div>
+
+<header id="toolbar" class="ui">
+  <button class="btn" id="btn-open" type="button">Открыть файл</button>
+  <span id="book-title"></span>
+  <button class="btn" id="btn-settings" type="button" title="Настройки (Esc)">Настройки</button>
+  <input type="file" id="file-input" accept=".txt,.md,.fb2,.zip,.epub,.pdf" hidden>
+</header>
+
+<main id="stage">
+  <div id="word" class="word-box" aria-live="off"></div>
+  <div id="context" aria-label="Текущий абзац"></div>
+</main>
+
+<footer id="controls" class="ui">
+  <div id="progress" class="progress" title="Перемотка">
+    <div class="progress-track"><div id="progress-fill"></div></div>
+  </div>
+  <div id="stats" class="stats"></div>
+  <div class="row">
+    <div class="wpm">
+      <button class="btn" id="btn-slower" type="button" title="−25 WPM (↓)">−25</button>
+      <input type="range" id="wpm" min="100" max="1500" step="25" aria-label="Скорость чтения">
+      <button class="btn" id="btn-faster" type="button" title="+25 WPM (↑)">+25</button>
+      <span id="wpm-label"></span>
+    </div>
+  </div>
+  <div class="row">
+    <button class="btn" id="btn-back" type="button" title="Назад на 10 слов (←)">« 10</button>
+    <button class="btn primary" id="btn-play" type="button">Старт</button>
+    <button class="btn" id="btn-fwd" type="button" title="Вперёд на 10 слов (→)">10 »</button>
+  </div>
+</footer>
+
+<div id="corner"></div>
+
+<aside id="settings" aria-hidden="true" aria-label="Настройки">
+  <div class="panel-head">
+    <h2>Настройки</h2>
+    <button class="btn" id="btn-close-settings" type="button">Закрыть</button>
+  </div>
+  <section>
+    <h3>Окно вывода</h3>
+    <div class="seg">
+      <label class="opt"><input type="radio" name="chunk" value="1"><span>1 слово</span></label>
+      <label class="opt"><input type="radio" name="chunk" value="2"><span>2 слова</span></label>
+      <label class="opt"><input type="radio" name="chunk" value="3"><span>3 слова</span></label>
+    </div>
+  </section>
+  <section>
+    <h3>Тема</h3>
+    <div class="seg">
+      <button class="btn" type="button" data-theme-btn="light">Светлая</button>
+      <button class="btn" type="button" data-theme-btn="dark">Темная</button>
+      <button class="btn" type="button" data-theme-btn="sepia">Сепия</button>
+    </div>
+  </section>
+  <section>
+    <h3>Размер шрифта: <span id="fs-label"></span> px</h3>
+    <input type="range" id="fs" min="24" max="72" step="1" aria-label="Размер шрифта">
+  </section>
+  <section>
+    <h3>Шрифт</h3>
+    <div class="seg">
+      <label class="opt"><input type="radio" name="font" value="sans"><span>Без засечек</span></label>
+      <label class="opt"><input type="radio" name="font" value="mono"><span>Моноширинный</span></label>
+    </div>
+  </section>
+  <section>
+    <h3>Горячие клавиши</h3>
+    <ul class="keys">
+      <li><kbd>Space</kbd> старт / пауза (тап по экрану тоже)</li>
+      <li><kbd>↑</kbd> / <kbd>↓</kbd> скорость ±25 WPM</li>
+      <li><kbd>←</kbd> / <kbd>→</kbd> назад / вперёд на 10 слов</li>
+      <li><kbd>Shift</kbd> + <kbd>←</kbd> / <kbd>→</kbd> предыдущий / следующий абзац</li>
+      <li><kbd>Esc</kbd> настройки</li>
+    </ul>
+  </section>
+</aside>
+
+<div id="resume" class="modal-wrap" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <p id="resume-text"></p>
+    <div class="row">
+      <button class="btn primary" id="btn-resume" type="button">Продолжить</button>
+      <button class="btn" id="btn-resume-no" type="button">Не сейчас</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<div id="drop" class="drop" hidden>Отпустите файл, чтобы открыть его</div>
+
+  <script src="app.js"></script>
+  <script type="module">
+    // Регистрация service worker'а и установка PWA — общий модуль каталога.
+    import { registerServiceWorker, createInstallController, showToast } from '../../shared/pwa.js';
+    registerServiceWorker({ onUpdate: () => showToast('Обновление готово — перезагрузите страницу') });
+    createInstallController(document.getElementById('install-btn'));
+  </script>
+
+</body>
+</html>

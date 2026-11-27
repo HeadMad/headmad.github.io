@@ -1,0 +1,20 @@
+{
+  "slug": "rsvp-reader",
+  "name": "RSVP Reader",
+  "short_name": "RSVP",
+  "description": "Чтение методом RSVP: слова показываются по одному в одной точке, скорость до 1000+ слов в минуту, пауза по тапу. Открывает TXT, PDF и EPUB прямо в браузере — файлы никуда не загружаются.",
+  "category": "Чтение",
+  "tags": [
+    "скорочтение",
+    "rsvp",
+    "pdf",
+    "epub",
+    "txt"
+  ],
+  "icon": "apps/rsvp-reader/icons/icon-192.png",
+  "theme_color": "#121212",
+  "background_color": "#121212",
+  "version": "1.0.0",
+  "author": "HeadMad",
+  "pwa": true
+}

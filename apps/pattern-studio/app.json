@@ -1,0 +1,20 @@
+{
+  "slug": "pattern-studio",
+  "name": "Pattern Studio",
+  "short_name": "Pattern",
+  "description": "Редактор бесшовных паттернов: артборды, слои, направляющие, сетка и привязка, экспорт PNG-плитки и проекта .pattern. Копирование тайла без швов — сразу видно, как узор повторяется.",
+  "category": "Дизайн",
+  "tags": [
+    "паттерн",
+    "seamless",
+    "редактор",
+    "png",
+    "дизайн"
+  ],
+  "icon": "apps/pattern-studio/icons/icon-192.png",
+  "theme_color": "#1a1a1a",
+  "background_color": "#1a1a1a",
+  "version": "1.0.0",
+  "author": "HeadMad",
+  "pwa": true
+}

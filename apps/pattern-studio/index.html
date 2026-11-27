@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pattern Studio 9 — Seamless Pattern Editor</title>
+<script>
+(function() {
+  var t = "system";
+  try { t = localStorage.getItem("pattern-studio-theme") || "system"; } catch (e) {}
+  var actual = t;
+  if (t === "system") actual = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", actual);
+})();
+</script>
+<!-- JSZip (vendored locally). If unreachable, the embedded MiniZip fallback is used transparently. -->
+<script src="./vendor/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer" onerror="window.__jszipFailed=true"></script>
+
+  <meta name="theme-color" content="#1a1a1a" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Pattern" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="stylesheet" href="app.css" />
+
+</head>
+<body>
+<div id="app">
+  <!-- ===== TOOLBAR ===== -->
+  <div id="toolbar">
+    <div class="app-title"><span id="app-title-text">Pattern Studio</span></div>
+    <div class="tb-divider"></div>
+
+    <button class="tb-btn text-btn" id="btn-menu" title="File">File</button>
+    <button class="tb-btn text-btn" id="btn-view" title="View: theme, canvas, grid, guides, rulers (Ctrl+&quot;)">View</button>
+
+    <div class="tb-divider"></div>
+    <button class="tb-btn" id="btn-undo" title="Undo (Ctrl+Z)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+    </button>
+    <button class="tb-btn" id="btn-redo" title="Redo (Ctrl+Shift+Z)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+    </button>
+
+    <div class="tb-divider hidden" id="layer-controls-divider"></div>
+    <div id="layer-controls" class="hidden">
+      <button class="tb-btn" id="btn-flip-h" title="Flip horizontal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20" stroke-dasharray="2.5 3"/><path d="M9 7l-6 5 6 5V7z" fill="currentColor" stroke="none"/><path d="M15 7l6 5-6 5V7z" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button class="tb-btn" id="btn-flip-v" title="Flip vertical">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20" stroke-dasharray="2.5 3"/><path d="M7 9l5-6 5 6H7z" fill="currentColor" stroke="none"/><path d="M7 15l5 6 5-6H7z" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button class="tb-btn" id="btn-hide" title="Hide / show selected layers">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button class="tb-btn" id="btn-lock-layer" title="Lock / unlock selected layers (no move, no resize)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </button>
+      <button class="tb-btn" id="btn-reset-transform" title="Reset transformation (rotation, flips, natural size)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v5h-5"/></svg>
+      </button>
+
+      <div id="layer-props">
+        <div class="tb-divider"></div>
+        <span class="sz-field" data-prefix="W" title="Width"><input type="number" id="input-width" min="1"></span>
+        <button class="tb-lock" id="btn-lock" title="Lock aspect ratio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        </button>
+        <span class="sz-field" data-prefix="H" title="Height"><input type="number" id="input-height" min="1"></span>
+        <div class="tb-field" title="Rotation (°)">
+          <span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3.5-7.1"/><path d="M21 3v5h-5"/></svg></span>
+          <input type="number" id="input-rotation">
+        </div>
+        <div class="tb-field" title="Opacity (%)">
+          <span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M4 12h8V4" fill="currentColor" stroke="none"/><path d="M12 12v8" /><path d="M12 12h8"/></svg></span>
+          <input type="number" id="input-opacity" min="0" max="100">
+        </div>
+      </div>
+
+      <div id="guide-props" class="hidden">
+        <div class="tb-divider"></div>
+        <span class="sz-field" id="guide-pos-field" data-prefix="X" title="Guide offset from canvas origin (px)">
+          <input type="number" id="input-guide-pos" min="0">
+        </span>
+      </div>
+
+      <div class="tb-divider"></div>
+      <button class="tb-btn" id="btn-duplicate" title="Duplicate (Ctrl+D)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V4a2 2 0 0 1 2-2h10"/></svg>
+      </button>
+      <button class="tb-btn danger" id="btn-delete" title="Delete (Del)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M5 6l1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14"/></svg>
+      </button>
+    </div>
+
+    <div class="tb-spacer"></div>
+
+    <button class="tb-btn" id="btn-preview" title="Toggle preview mode (Ctrl+P)">
+      <svg id="preview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+      <span id="preview-label">Preview</span>
+    </button>
+    <button class="tb-btn hidden" id="btn-preview-edit" title="Edit layers while previewing (Ctrl+E)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>
+      <span id="preview-edit-label">Edit</span>
+    </button>
+  </div>
+
+  <!-- ===== MENU POPOVER ===== -->
+  <div id="menu-popover" class="hidden">
+    <div class="menu-item" data-action="new-artboard"><span class="menu-label">New artboard</span><span class="shortcut">Ctrl+Alt+N</span></div>
+    <div class="menu-item" data-action="new-project"><span class="menu-label">New project (close current)</span></div>
+    <div class="menu-divider"></div>
+    <div class="menu-item" data-action="save"><span class="menu-label">Save project (.pattern)</span><span class="shortcut">Ctrl+S</span></div>
+    <div class="menu-item" data-action="open"><span class="menu-label">Open project…</span><span class="shortcut">Ctrl+O</span></div>
+    <div class="menu-item" data-action="autosave" id="menu-autosave"><span class="menu-label"><span class="menu-check"></span>Autosave to browser</span></div>
+    <div class="menu-divider"></div>
+    <div class="menu-item" data-action="export"><span class="menu-label">Export PNG tile</span><span class="shortcut">Ctrl+Shift+E</span></div>
+  </div>
+
+  <!-- ===== VIEW POPOVER ===== -->
+  <div id="view-popover" class="hidden">
+    <div class="gp-section">Theme</div>
+    <div class="gp-row">
+      <div class="seg" id="theme-seg">
+        <button data-tset="light" title="Light theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+        </button>
+        <button data-tset="system" title="Follow system theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8.5 21h7M12 17.5V21"/></svg>
+        </button>
+        <button data-tset="dark" title="Dark theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="gp-divider"></div>
+    <div class="gp-section">Canvas</div>
+    <div class="gp-row">
+      <span class="gp-lbl">Size</span>
+      <span class="gp-inputs">
+        <span class="sz-field" data-prefix="W"><input type="number" id="input-canvas-w" value="400" min="32" max="2048" title="Canvas width (px)"></span>
+        <button class="tb-lock" id="btn-canvas-lock" title="Lock canvas aspect ratio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        </button>
+        <span class="sz-field" data-prefix="H"><input type="number" id="input-canvas-h" value="400" min="32" max="2048" title="Canvas height (px)"></span>
+      </span>
+    </div>
+    <div class="gp-row">
+      <span class="gp-lbl">Background</span>
+      <span class="gp-inputs">
+        <label class="bg-color-btn small"><input type="color" id="canvas-bg-pick" value="#ffffff"></label>
+        <input type="number" id="input-canvas-bg-alpha" value="100" min="0" max="100" class="gp-num" title="Background opacity — 0% is fully transparent">
+        <span class="gp-x">%</span>
+      </span>
+    </div>
+
+    <div class="gp-divider"></div>
+    <div class="gp-section">Grid</div>
+    <div class="gp-row" id="gp-row-grid" data-gp="grid">
+      <span class="gp-lbl"><span class="gp-check"></span>Show grid</span>
+      <span class="shortcut">Ctrl+&quot;</span>
+    </div>
+    <div class="gp-row" id="gp-row-snap" data-gp="snap">
+      <span class="gp-lbl"><span class="gp-check"></span>Snap to grid &amp; axes</span>
+      <span class="shortcut">Ctrl+Shift+G</span>
+    </div>
+    <div class="gp-row">
+      <span class="gp-lbl">Size</span>
+      <span class="gp-inputs">
+        <span class="sz-field" data-prefix="W"><input type="number" id="gp-size-w" min="4" max="512" title="Grid cell width (px)"></span>
+        <span class="gp-x">×</span>
+        <span class="sz-field" data-prefix="H"><input type="number" id="gp-size-h" min="4" max="512" title="Grid cell height (px)"></span>
+      </span>
+    </div>
+    <div class="gp-row" id="gp-row-style" data-gp="style">
+      <span class="gp-lbl">Style</span>
+      <select id="gp-style" style="background:var(--bg-input);border:1px solid var(--border);color:var(--text);border-radius:4px;font-size:12px;padding:3px 4px;outline:none;">
+        <option value="lines">Lines</option>
+        <option value="dots">Dots</option>
+      </select>
+    </div>
+    <div class="gp-row" id="gp-row-axes" data-gp="axes">
+      <span class="gp-lbl"><span class="gp-check"></span>Emphasize canvas axes</span>
+    </div>
+    <div class="gp-row">
+      <span class="gp-lbl">Grid color <span style="color:var(--text-faint);">(lines / dots)</span></span>
+      <input type="color" id="gp-grid-color" class="gp-color">
+    </div>
+
+    <div class="gp-divider"></div>
+    <div class="gp-section">Guides</div>
+    <div class="gp-row">
+      <span class="gp-lbl">Guide color</span>
+      <input type="color" id="gp-guide-color" class="gp-color">
+    </div>
+    <div class="gp-row" id="gp-row-guides-snap" data-gp="guides-snap">
+      <span class="gp-lbl"><span class="gp-check"></span>Snap layers to guides</span>
+    </div>
+
+    <div class="gp-divider"></div>
+    <div class="gp-section">Artboard</div>
+    <div class="gp-row" id="gp-row-rulers" data-gp="rulers">
+      <span class="gp-lbl"><span class="gp-check"></span>Show rulers</span>
+      <span style="color:var(--text-faint);font-size:11px;">drag out guides</span>
+    </div>
+    <div class="gp-row" id="gp-row-dots" data-gp="dots">
+      <span class="gp-lbl"><span class="gp-check"></span>Dots background outside canvas</span>
+    </div>
+  </div>
+
+  <!-- ===== LAYER CONTEXT MENU (right-click: panel item or canvas layer) ===== -->
+  <div id="context-menu" class="hidden">
+    <div class="menu-item" data-ctx="hide"><span class="menu-label" id="ctx-hide-label">Hide</span></div>
+    <div class="menu-item" data-ctx="lock"><span class="menu-label" id="ctx-lock-label">Lock</span></div>
+    <div class="menu-item" data-ctx="reset"><span class="menu-label">Reset transform</span></div>
+    <div class="menu-divider"></div>
+    <div class="menu-item" data-ctx="front"><span class="menu-label">Bring to front</span><span class="shortcut">Ctrl+]</span></div>
+    <div class="menu-item" data-ctx="forward"><span class="menu-label">Bring forward</span><span class="shortcut">]</span></div>
+    <div class="menu-item" data-ctx="backward"><span class="menu-label">Send backward</span><span class="shortcut">[</span></div>
+    <div class="menu-item" data-ctx="bottom"><span class="menu-label">Send to bottom</span><span class="shortcut">Ctrl+[</span></div>
+    <div class="menu-divider"></div>
+    <div class="menu-item" data-ctx="duplicate"><span class="menu-label">Duplicate</span><span class="shortcut">Ctrl+D</span></div>
+    <div class="menu-item" data-ctx="delete"><span class="menu-label">Delete</span><span class="shortcut">Del</span></div>
+  </div>
+
+  <!-- ===== TABS BAR ===== -->
+  <div id="tabs-bar"></div>
+
+  <!-- ===== LAYERS PANEL ===== -->
+  <div id="layers-panel">
+    <div class="panel-header">
+      <span class="panel-title">Layers</span><span class="count" id="layer-count">0</span>
+      <span class="header-actions">
+        <button class="hdr-btn add-btn" id="btn-add-layer" title="Add image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button class="hdr-btn danger hidden" id="btn-trash" title="Delete selected (Del)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M5 6l1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14"/></svg>
+        </button>
+        <button class="hdr-btn collapse-btn" id="btn-collapse-sidebar" title="Collapse / expand panel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </span>
+    </div>
+    <div id="layers-list">
+      <div class="layer-empty">No layers.<br>Click "+" or drop files on the canvas.</div>
+    </div>
+  </div>
+
+  <!-- ===== ARTBOARD ===== -->
+  <div id="artboard-area">
+    <canvas id="preview-canvas"></canvas>
+    <div id="world">
+      <canvas id="canvas"></canvas>
+      <canvas id="display-canvas"></canvas>
+      <svg id="grid-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div id="guides"></div>
+    <div id="marquee"></div>
+    <div id="gizmo" class="hidden"></div>
+    <canvas id="ruler-top"></canvas>
+    <canvas id="ruler-left"></canvas>
+    <div id="ruler-corner"></div>
+    <div id="snap-guides">
+      <div class="snap-guide h" id="snap-guide-h" style="display:none"></div>
+      <div class="snap-guide v" id="snap-guide-v" style="display:none"></div>
+    </div>
+    <div id="zoom-controls">
+      <button id="btn-zoom-out" title="Zoom out">−</button>
+      <span id="zoom-level">100%</span>
+      <button id="btn-zoom-in" title="Zoom in">+</button>
+      <button id="btn-zoom-fit" title="Fit to screen">⤢</button>
+      <button id="btn-zoom-reset" title="100%">1:1</button>
+    </div>
+  </div>
+
+  <!-- ===== STATUSBAR ===== -->
+  <div id="statusbar">
+    <span>Canvas: <b id="status-canvas">400 × 400</b></span>
+    <span>Layers: <b id="status-layers">0</b></span>
+    <span>Assets: <b id="status-assets">0</b></span>
+    <span>Zoom: <b id="status-zoom">100%</b></span>
+    <span id="status-grid" class="hidden">Grid: <b id="status-grid-val">50×50</b></span>
+    <span id="status-snap" class="hidden">Snap: <b>on</b></span>
+    <span id="status-selection"></span>
+    <span class="hint">Space+drag — pan · Ctrl+wheel — zoom · Ctrl+0 — fit · Ctrl+1 — 100% · Ctrl+&quot; — view · Alt — no snap · from center · Alt+drag — clone · [ / ] — z-order · Del — delete · Ctrl+D — duplicate · Ctrl+A — select all · Drag from rulers — guides</span>
+  </div>
+</div>
+
+<input type="file" id="file-input" multiple accept="image/*" hidden>
+<input type="file" id="project-input" accept=".pattern,.zip,application/zip,application/octet-stream" hidden>
+
+  <script src="app.js"></script>
+  <script type="module">
+    // Регистрация service worker'а и установка PWA — общий модуль каталога.
+    import { registerServiceWorker, createInstallController, showToast } from '../../shared/pwa.js';
+    registerServiceWorker({ onUpdate: () => showToast('Обновление готово — перезагрузите страницу') });
+    createInstallController(document.getElementById('install-btn'));
+  </script>
+
+</body>
+</html>

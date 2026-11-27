@@ -21,11 +21,15 @@
 │   └── pwa.js               # регистрация SW, установка, тосты, storage
 ├── apps/
 │   ├── index.html           # редирект на каталог
-│   └── focus-timer/         # пример полноценной PWA
+│   ├── focus-timer/         # помодоро-таймер
+│   ├── pattern-studio/      # редактор паттернов (vendor/jszip.min.js)
+│   └── rsvp-reader/         # скорочтение (vendor/pdf.min.js, pdf.worker, jszip)
 ├── _template/               # шаблон нового приложения (не попадает в каталог)
 └── scripts/
     ├── build-catalog.mjs    # пересборка apps.json из apps/*/app.json
-    └── make_icons.py        # генерация иконок (Pillow)
+    ├── make_icons.py        # иконки каталога и focus-timer (Pillow)
+    ├── make_app_icons.py    # иконки pattern-studio и rsvp-reader
+    └── import_html.py       # импорт одностраничного HTML в структуру apps/<slug>
 ```
 
 ## Как добавить приложение
@@ -53,7 +57,9 @@ node scripts/build-catalog.mjs       # 5. обновляем apps.json
 ```bash
 node scripts/build-catalog.mjs          # пересобрать apps.json
 node scripts/build-catalog.mjs --check  # проверить, что apps.json актуален (CI)
-python3 scripts/make_icons.py           # перегенерировать иконки
+python3 scripts/make_icons.py           # перегенерировать иконки каталога и focus-timer
+python3 scripts/make_app_icons.py       # перегенерировать иконки pattern-studio и rsvp-reader
+python3 scripts/import_html.py in.html --slug my-app --name "My App"   # импорт одностраничного HTML
 python3 -m http.server 8080             # локальный просмотр: http://localhost:8080
 ```
 
