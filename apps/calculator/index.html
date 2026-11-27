@@ -17,10 +17,21 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="stylesheet" href="app.css" />
 
+  <link rel="stylesheet" href="../../shared/backlink.css" />
 </head>
 
 <body>
     <div class="calc">
+        <!-- backlink:catalog -->
+        <a class="backhome backhome--abs" href="../../" aria-label="Вернуться в каталог приложений"
+          title="Каталог приложений">
+          <svg class="backhome__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M19 12H5m0 0 5-5m-5 5 5 5" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="backhome__label">Каталог</span>
+        </a>
+        <!-- /backlink:catalog -->
         <div class="magic-dot" id="magicDot"></div>
         <button class="menu-btn" id="menuBtn"><svg viewBox="0 0 24 24">
                 <circle cx="12" cy="5" r="2" />

@@ -18,10 +18,28 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="To PDF" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="stylesheet" href="../../shared/backlink.css" />
+  <!-- backlink:catalog:style -->
+  <style>
+    /* кнопка «Каталог»: обёртка, чтобы шапка не разъезжалась */
+    .header-left{display:flex;align-items:center;gap:1rem;min-width:0}
+  </style>
+  <!-- /backlink:catalog:style -->
 </head>
 <body>
 <div id="drop-overlay" data-t="dropText"></div>
-<header class="header"><div class="logo">Anything To PDF</div><div class="header-actions"><button class="header-btn" id="lang-btn"></button><button class="header-btn" id="theme-btn"></button></div></header>
+<header class="header"><div class="header-left">
+      <!-- backlink:catalog -->
+      <a class="backhome" href="../../" aria-label="Вернуться в каталог приложений"
+        title="Каталог приложений">
+        <svg class="backhome__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M19 12H5m0 0 5-5m-5 5 5 5" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="backhome__label">Каталог</span>
+      </a>
+      <!-- /backlink:catalog -->
+      <div class="logo">Anything To PDF</div></div><div class="header-actions"><button class="header-btn" id="lang-btn"></button><button class="header-btn" id="theme-btn"></button></div></header>
 <div class="hero" id="hero">
   <div class="hero-label">FILE → PDF</div>
   <h1 class="hero-title">Anything To PDF</h1>

@@ -210,7 +210,7 @@ self.addEventListener('fetch', (event) => {{
 """
 
 
-def process(slug: str) -> bool:
+def process(slug: str, force_manifest: bool = False) -> bool:
     app_dir = APPS / slug
     meta_path = app_dir / "app.json"
     if not meta_path.exists():
@@ -225,14 +225,26 @@ def process(slug: str) -> bool:
         return False
 
     manifest = build_manifest(meta, app_dir)
-    (app_dir / "manifest.webmanifest").write_text(
+    manifest_path = app_dir / "manifest.webmanifest"
+    if manifest_path.exists() and not force_manifest:
+        # Манифест мог быть доведён руками (display_override, dir, portrait,
+        # ?utm_source=pwa в start_url) — не затираем: обновляем только иконки.
+        try:
+            current = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            current = {}
+        manifest = {**manifest, **current, "icons": manifest["icons"]}
+        note = "manifest (сохранены ручные правки)"
+    else:
+        note = f"manifest ({len(manifest['icons'])} иконок)"
+    manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     (app_dir / "sw.js").write_text(build_sw(meta, slug, app_dir), encoding="utf-8")
 
     problems = check_external(app_dir)
     status = "✔" if not problems else "!"
-    print(f"{status} {slug}: manifest ({len(manifest['icons'])} иконок), sw.js, файлов {len(app_files(app_dir))}")
+    print(f"{status} {slug}: {note}, sw.js, файлов {len(app_files(app_dir))}")
     for p in problems:
         print(f"    внешняя ссылка: {p}", file=sys.stderr)
     return not problems
@@ -241,13 +253,15 @@ def process(slug: str) -> bool:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("slugs", nargs="*")
+    ap.add_argument("--force-manifest", action="store_true",
+                    help="перезаписать manifest.webmanifest целиком (по умолчанию сохраняются ручные правки)")
     args = ap.parse_args()
 
     slugs = list(args.slugs)
     if not slugs:
         ap.error("укажите slug приложения")
 
-    ok = all([process(s) for s in slugs])
+    ok = all([process(s, args.force_manifest) for s in slugs])
     if not ok:
         print("Есть внешние ссылки или ошибки — см. выше.", file=sys.stderr)
         sys.exit(1)

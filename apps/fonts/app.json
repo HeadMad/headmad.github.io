@@ -8,7 +8,7 @@
   "icon": "apps/fonts/icons/icon-192.png",
   "theme_color": "#0a0c18",
   "background_color": "#0a0c18",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "HeadMad",
   "pwa": true
 }

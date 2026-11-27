@@ -1,6 +1,6 @@
 /* Service worker приложения Fonts — просмотрщик шрифтов (scope: /apps/fonts/)
    Сгенерировано scripts/make_pwa_files.py — не править руками, поднимайте version в app.json. */
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.0.1';
 const CACHE_PREFIX = 'app-fonts-';
 const CACHE = `${CACHE_PREFIX}${VERSION}`;
 
@@ -21,6 +21,7 @@ const ASSETS = [
   "./index.html",
   "./js/app.js",
   "./manifest.webmanifest",
+  "../../shared/backlink.css",
   "../../shared/fonts/dm-sans-latin-ext.woff2",
   "../../shared/fonts/dm-sans-latin.woff2",
   "../../shared/fonts/fonts.css",

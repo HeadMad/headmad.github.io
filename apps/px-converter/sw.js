@@ -1,6 +1,6 @@
 /* Service worker приложения PX Converter (scope: /apps/px-converter/)
    Сгенерировано scripts/make_pwa_files.py — не править руками, поднимайте version в app.json. */
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.0.1';
 const CACHE_PREFIX = 'app-px-converter-';
 const CACHE = `${CACHE_PREFIX}${VERSION}`;
 
@@ -17,6 +17,7 @@ const ASSETS = [
   "./vendor/fontawesome/css/all.min.css",
   "./vendor/fontawesome/webfonts/fa-regular-400.woff2",
   "./vendor/fontawesome/webfonts/fa-solid-900.woff2",
+  "../../shared/backlink.css",
   "../../shared/fonts/dm-sans-latin-ext.woff2",
   "../../shared/fonts/dm-sans-latin.woff2",
   "../../shared/fonts/fonts.css",

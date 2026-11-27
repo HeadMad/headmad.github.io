@@ -1,26 +1,30 @@
-/* Service worker приложения Pattern Studio (scope: /apps/pattern-studio/) */
-const VERSION = 'v1.0.0';
+/* Service worker приложения Pattern Studio (scope: /apps/pattern-studio/)
+   Сгенерировано scripts/make_pwa_files.py — не править руками, поднимайте version в app.json. */
+const VERSION = 'v1.0.1';
 const CACHE_PREFIX = 'app-pattern-studio-';
 const CACHE = `${CACHE_PREFIX}${VERSION}`;
 
 const ASSETS = [
-  './',
-  './index.html',
-  './app.css',
-  './app.js',
-  './manifest.webmanifest',
-  './app.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './vendor/jszip.min.js',
-  '../../shared/pwa.js',
+  "./",
+  "./app.css",
+  "./app.js",
+  "./app.json",
+  "./icons/apple-touch-icon.png",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/icon-maskable-192.png",
+  "./icons/icon-maskable-512.png",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./vendor/jszip.min.js",
+  "../../shared/backlink.css",
+  "../../shared/pwa.js",
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      // Поштучно: один отсутствующий файл не должен ломать установку.
       await Promise.all(
         ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' })).catch(() => null))
       );
@@ -32,7 +36,6 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      // Только свои кэши — кэш каталога и соседних приложений не трогаем.
       const keys = await caches.keys();
       await Promise.all(
         keys
@@ -47,19 +50,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+  if (new URL(request.url).origin !== self.location.origin) return;
 
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  // Навигация — сеть, затем кэш, затем app shell.
   if (request.mode === 'navigate') {
     event.respondWith(
       (async () => {
         try {
-          const response = await fetch(request);
-          const cache = await caches.open(CACHE);
-          cache.put(request, response.clone());
-          return response;
+          return await fetch(request);
         } catch {
           return (await caches.match(request)) || (await caches.match('./index.html')) || Response.error();
         }
@@ -68,7 +65,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Всё остальное — cache-first с дозаписью.
   event.respondWith(
     (async () => {
       const cached = await caches.match(request);
@@ -85,8 +81,4 @@ self.addEventListener('fetch', (event) => {
       }
     })()
   );
-});
-
-self.addEventListener('message', (event) => {
-  if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
