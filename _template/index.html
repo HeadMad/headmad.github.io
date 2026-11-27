@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Новое приложение</title>
+    <meta name="description" content="Одностраничное PWA-приложение из каталога HeadMad." />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0a0c18" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)" />
+
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="App" />
+
+    <link rel="stylesheet" href="../../shared/app.css" />
+    <link rel="stylesheet" href="app.css" />
+
+    <script>
+      // Установку ловим до загрузки модуля — иначе событие потеряется.
+      window.__deferredInstall = null;
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        window.__deferredInstall = event;
+        window.dispatchEvent(new Event('pwa:installable'));
+      });
+    </script>
+  </head>
+  <body>
+    <header class="appbar">
+      <a class="appbar__back" href="../../">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M19 12H5m0 0 5-5m-5 5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        Каталог
+      </a>
+      <h1 class="appbar__title">Новое приложение</h1>
+      <span class="appbar__spacer"></span>
+      <button class="btn btn--ghost btn--icon" id="install-btn" type="button" hidden aria-label="Установить приложение">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </header>
+
+    <main class="app-shell stack">
+      <section class="card stack">
+        <h2 style="margin: 0; font-size: 1.05rem">Привет 👋</h2>
+        <p class="muted small" style="margin: 0">
+          Это шаблон приложения каталога. Замените содержимое на своё — каркас,
+          PWA-манифест и офлайн-режим уже на месте.
+        </p>
+        <div class="row">
+          <button class="btn btn--primary" id="demo-btn" type="button">Проверить</button>
+          <span class="small muted" id="demo-output">нажмите кнопку</span>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

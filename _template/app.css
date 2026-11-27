@@ -1,0 +1,8 @@
+/* Стили приложения: то, что специфично именно для него. */
+
+body {
+  background:
+    radial-gradient(32rem 24rem at 50% -10%, rgba(124, 92, 255, 0.26), transparent 62%),
+    var(--bg);
+  background-attachment: fixed;
+}

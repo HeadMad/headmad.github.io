@@ -1,0 +1,11 @@
+# зависимости
+node_modules/
+
+# системный мусор
+.DS_Store
+Thumbs.db
+*.log
+
+# локальные настройки
+.vscode/
+.idea/

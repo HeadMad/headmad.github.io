@@ -1,0 +1,259 @@
+/* Focus Timer — стили приложения */
+
+body {
+  background:
+    radial-gradient(36rem 26rem at 50% -8%, rgba(124, 92, 255, 0.28), transparent 62%),
+    radial-gradient(30rem 24rem at 90% 110%, rgba(34, 211, 238, 0.16), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+.timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.15rem;
+}
+
+/* --- переключатель режимов --- */
+
+.modes {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.mode {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease;
+}
+
+.mode:hover {
+  color: var(--text);
+}
+
+.mode[aria-selected="true"] {
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent-2) 45%, var(--accent)));
+}
+
+/* --- циферблат --- */
+
+.dial {
+  position: relative;
+  width: min(78vw, 320px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+
+.dial__ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+
+.dial__track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 9%, transparent);
+  stroke-width: 8;
+}
+
+.dial__progress {
+  fill: none;
+  stroke: url(#none);
+  stroke: var(--accent);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 741.42;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.35s linear, stroke 0.3s ease;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 55%, transparent));
+}
+
+.dial[data-mode="short"] .dial__progress {
+  stroke: var(--accent-2);
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent-2) 55%, transparent));
+}
+
+.dial[data-mode="long"] .dial__progress {
+  stroke: var(--ok);
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--ok) 55%, transparent));
+}
+
+.dial__center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 0.3rem;
+  pointer-events: none;
+}
+
+.dial__time {
+  font-size: clamp(2.6rem, 13vw, 3.9rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.dial__mode {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.timer[data-running="true"] .dial__time {
+  animation: pulse 4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.82; }
+}
+
+/* --- управление --- */
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.controls__main {
+  min-width: 9.5rem;
+  padding-block: 0.8rem;
+  font-size: 0.95rem;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--faint);
+  text-align: center;
+}
+
+/* --- статистика --- */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-top: 1.8rem;
+  text-align: center;
+}
+
+.stats__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.stats__item b {
+  font-size: 1.32rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.stats__item span {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+/* --- панель настроек --- */
+
+.sheet {
+  border: 1px solid var(--border-strong);
+  border-radius: 22px 22px 0 0;
+  background: var(--surface-solid);
+  color: var(--text);
+  width: min(480px, 100%);
+  margin: auto auto 0;
+  padding: 0;
+  box-shadow: var(--shadow);
+}
+
+@media (min-width: 560px) {
+  .sheet {
+    border-radius: 22px;
+    margin: auto;
+  }
+}
+
+.sheet::backdrop {
+  background: rgba(4, 6, 14, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.sheet__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.1rem 1.15rem calc(1.2rem + env(safe-area-inset-bottom));
+}
+
+.sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet__head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.88rem;
+}
+
+.field input {
+  width: 5.5rem;
+  text-align: center;
+  padding: 0.42rem 0.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.switch input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.sheet__foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.4rem;
+}

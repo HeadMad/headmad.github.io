@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>404 · Страница не найдена · HeadMad Apps</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#07090f" />
+    <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #07090f;
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #eef1f8;
+        --muted: #9aa3b8;
+        --accent: #7c5cff;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 2rem 1.25rem;
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: var(--text);
+        background: radial-gradient(50rem 30rem at 50% 0%, rgba(124, 92, 255, 0.22), transparent 60%), var(--bg);
+        text-align: center;
+        line-height: 1.6;
+      }
+      .code {
+        font-size: clamp(3.5rem, 16vw, 6rem);
+        font-weight: 800;
+        letter-spacing: -0.05em;
+        margin: 0;
+        background: linear-gradient(120deg, #7c5cff, #22d3ee 85%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      h1 { margin: 0.4rem 0 0.5rem; font-size: 1.3rem; letter-spacing: -0.02em; }
+      p { margin: 0 auto 1.5rem; max-width: 34ch; color: var(--muted); font-size: 0.94rem; }
+      .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+      a {
+        padding: 0.7rem 1.25rem;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-decoration: none;
+      }
+      a.primary { background: var(--accent); border-color: transparent; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="code">404</p>
+      <h1>Такой страницы нет</h1>
+      <p>Возможно, приложение переехало или адрес набран с ошибкой.</p>
+      <div class="actions">
+        <a class="primary" href="/">В каталог</a>
+        <a href="https://github.com/HeadMad/headmad.github.io" rel="noopener noreferrer">Репозиторий</a>
+      </div>
+    </main>
+  </body>
+</html>

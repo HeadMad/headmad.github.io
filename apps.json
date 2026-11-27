@@ -1,0 +1,26 @@
+{
+  "generated": "2026-11-27",
+  "count": 1,
+  "apps": [
+    {
+      "slug": "focus-timer",
+      "name": "Focus Timer",
+      "short_name": "Focus",
+      "description": "Помодоро-таймер: 25 минут фокуса, короткие и длинные перерывы, счётчик сессий за день. Работает офлайн, настройки и прогресс — в localStorage.",
+      "category": "Продуктивность",
+      "tags": [
+        "таймер",
+        "pomodoro",
+        "фокус",
+        "офлайн"
+      ],
+      "icon": "apps/focus-timer/icons/icon-192.png",
+      "theme_color": "#7c5cff",
+      "background_color": "#0a0c18",
+      "version": "1.0.0",
+      "author": "HeadMad",
+      "pwa": true,
+      "updated": "2026-11-27"
+    }
+  ]
+}

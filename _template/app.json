@@ -1,0 +1,14 @@
+{
+  "slug": "my-app",
+  "name": "Новое приложение",
+  "short_name": "App",
+  "description": "Короткое описание в одну-две строки: что делает приложение и чем полезно.",
+  "category": "Другое",
+  "tags": ["тег", "ещё-тег"],
+  "icon": "apps/my-app/icons/icon-192.png",
+  "theme_color": "#7c5cff",
+  "background_color": "#0a0c18",
+  "version": "1.0.0",
+  "author": "HeadMad",
+  "pwa": true
+}

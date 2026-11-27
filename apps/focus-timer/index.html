@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Focus Timer — помодоро-таймер</title>
+    <meta
+      name="description"
+      content="Простой помодоро-таймер: 25 минут работы, короткий и длинный перерывы, статистика сессий. Работает офлайн."
+    />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0a0c18" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)" />
+
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Focus" />
+
+    <link rel="stylesheet" href="../../shared/app.css" />
+    <link rel="stylesheet" href="app.css" />
+
+    <script>
+      // Установку ловим до загрузки модуля — иначе событие потеряется.
+      window.__deferredInstall = null;
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        window.__deferredInstall = event;
+        window.dispatchEvent(new Event('pwa:installable'));
+      });
+    </script>
+  </head>
+  <body>
+    <header class="appbar">
+      <a class="appbar__back" href="../../">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M19 12H5m0 0 5-5m-5 5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        Каталог
+      </a>
+      <h1 class="appbar__title">Focus Timer</h1>
+      <span class="appbar__spacer"></span>
+      <button class="btn btn--ghost btn--icon" id="install-btn" type="button" hidden aria-label="Установить приложение">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <button class="btn btn--ghost btn--icon" id="settings-btn" type="button" aria-label="Настройки">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8" />
+          <path d="M12 2.8v2M12 19.2v2M4.6 7.5l1.7 1M17.7 15.5l1.7 1M4.6 16.5l1.7-1M17.7 8.5l1.7-1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+      </button>
+    </header>
+
+    <main class="app-shell">
+      <section class="timer" aria-labelledby="mode-label">
+        <div class="modes" role="tablist" aria-label="Режим таймера">
+          <button class="mode" role="tab" data-mode="focus" aria-selected="true" type="button">Фокус</button>
+          <button class="mode" role="tab" data-mode="short" aria-selected="false" type="button">Перерыв</button>
+          <button class="mode" role="tab" data-mode="long" aria-selected="false" type="button">Отдых</button>
+        </div>
+
+        <div class="dial">
+          <svg class="dial__ring" viewBox="0 0 260 260" aria-hidden="true">
+            <circle class="dial__track" cx="130" cy="130" r="118" />
+            <circle class="dial__progress" id="progress" cx="130" cy="130" r="118" />
+          </svg>
+          <div class="dial__center">
+            <span class="dial__time" id="time" role="timer" aria-live="off">25:00</span>
+            <span class="dial__mode" id="mode-label">Фокус · сессия 1</span>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn--primary controls__main" id="toggle" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" id="toggle-icon">
+              <path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor" />
+            </svg>
+            <span id="toggle-text">Старт</span>
+          </button>
+          <button class="btn btn--ghost btn--icon" id="reset" type="button" aria-label="Сбросить">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 10a8 8 0 1 1 2.5 8M4 4v6h6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <button class="btn btn--ghost btn--icon" id="skip" type="button" aria-label="Пропустить этап">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 5.5v13l9-6.5-9-6.5ZM18 5v14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+
+        <p class="hint" id="hint">Пробел — старт/пауза, R — сброс, S — пропуск</p>
+      </section>
+
+      <section class="stats card" aria-label="Статистика">
+        <div class="stats__item">
+          <b id="stat-sessions">0</b>
+          <span>сессий сегодня</span>
+        </div>
+        <div class="stats__item">
+          <b id="stat-total">0</b>
+          <span>минут в фокусе</span>
+        </div>
+        <div class="stats__item">
+          <b id="stat-streak">0</b>
+          <span>до длинного отдыха</span>
+        </div>
+      </section>
+    </main>
+
+    <dialog class="sheet" id="settings-dialog" aria-labelledby="settings-title">
+      <form method="dialog" class="sheet__inner" id="settings-form">
+        <div class="sheet__head">
+          <h2 id="settings-title">Настройки</h2>
+          <button class="btn btn--ghost btn--icon" value="close" type="submit" aria-label="Закрыть">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <label class="field">
+          <span>Фокус, минут</span>
+          <input type="number" name="focus" min="1" max="120" step="1" inputmode="numeric" />
+        </label>
+        <label class="field">
+          <span>Короткий перерыв, минут</span>
+          <input type="number" name="short" min="1" max="60" step="1" inputmode="numeric" />
+        </label>
+        <label class="field">
+          <span>Длинный отдых, минут</span>
+          <input type="number" name="long" min="1" max="90" step="1" inputmode="numeric" />
+        </label>
+        <label class="field">
+          <span>Длинный отдых каждые, сессий</span>
+          <input type="number" name="rounds" min="2" max="12" step="1" inputmode="numeric" />
+        </label>
+
+        <label class="switch">
+          <input type="checkbox" name="autoStart" />
+          <span>Автоматически запускать следующий этап</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" name="sound" />
+          <span>Звук в конце этапа</span>
+        </label>
+
+        <button class="btn" id="notify-btn" type="button">Включить уведомления</button>
+
+        <div class="sheet__foot">
+          <button class="btn btn--primary" value="save" type="submit">Сохранить</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

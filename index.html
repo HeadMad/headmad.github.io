@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>HeadMad · Каталог веб-приложений</title>
+    <meta
+      name="description"
+      content="Коллекция одностраничных веб-приложений: устанавливаются как PWA, работают офлайн, живут в своих папках."
+    />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#07090f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)" />
+
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="assets/css/catalog.css" />
+
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="HeadMad Apps" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="HeadMad · Каталог веб-приложений" />
+    <meta
+      property="og:description"
+      content="Одностраничные PWA-приложения в одном месте: офлайн, установка на домашний экран, без сборки."
+    />
+    <meta property="og:image" content="icons/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script>
+      // beforeinstallprompt приходит раньше, чем выполняется модуль каталога,
+      // поэтому ловим его здесь и отдаём дальше через событие.
+      window.__deferredInstall = null;
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        window.__deferredInstall = event;
+        window.dispatchEvent(new Event('pwa:installable'));
+      });
+      window.addEventListener('appinstalled', () => {
+        window.__deferredInstall = null;
+        window.dispatchEvent(new Event('pwa:installed'));
+      });
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#catalog">Перейти к каталогу</a>
+
+    <header class="site-header">
+      <div class="wrap site-header__inner">
+        <a class="brand" href="./" aria-label="HeadMad — на главную">
+          <img class="brand__mark" src="icons/icon-192.png" alt="" width="38" height="38" />
+          <span class="brand__text">
+            <span class="brand__title">HeadMad Apps</span>
+            <span class="brand__sub">каталог PWA-приложений</span>
+          </span>
+        </a>
+
+        <div class="header-actions">
+          <span class="chip-status" id="net-status" data-state="online">
+            <span class="chip-status__dot" aria-hidden="true"></span>
+            <span id="net-status-text">онлайн</span>
+          </span>
+          <button class="btn btn--primary" id="install-btn" type="button" hidden>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Установить
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="wrap hero">
+        <span class="hero__eyebrow">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+          </svg>
+          single-page apps
+        </span>
+        <h1 class="hero__title">Приложения, которые живут<br /><em>каждое в своей папке</em></h1>
+        <p class="hero__lead">
+          Статический каталог одностраничных приложений. Каждое — самостоятельная PWA:
+          ставится на домашний экран, открывается без интернета и не тянет за собой сборщик.
+        </p>
+        <ul class="hero__stats">
+          <li class="hero__stat"><b id="stat-count">—</b> приложений</li>
+          <li class="hero__stat"><b id="stat-categories">—</b> категорий</li>
+          <li class="hero__stat"><b>100%</b> офлайн</li>
+          <li class="hero__stat"><b>0</b> зависимостей</li>
+        </ul>
+      </section>
+
+      <section class="wrap toolbar" aria-label="Поиск и фильтры">
+        <div class="search">
+          <span class="search__icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.9" />
+              <path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+            </svg>
+          </span>
+          <label class="sr-only" for="search-input">Поиск по приложениям</label>
+          <input
+            id="search-input"
+            type="search"
+            inputmode="search"
+            autocomplete="off"
+            placeholder="Поиск: название, описание, тег…"
+          />
+          <button class="search__clear" id="search-clear" type="button" hidden aria-label="Очистить поиск">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div class="filters" id="filters" role="group" aria-label="Фильтр по категориям">
+          <button class="filter" type="button" data-category="*" aria-pressed="true">Все</button>
+        </div>
+      </section>
+
+      <section class="wrap" id="catalog" aria-live="polite" aria-busy="true">
+        <h2 class="sr-only">Список приложений</h2>
+        <ul class="grid" id="grid">
+          <li class="skeleton" aria-hidden="true"></li>
+          <li class="skeleton" aria-hidden="true"></li>
+          <li class="skeleton" aria-hidden="true"></li>
+        </ul>
+        <noscript>
+          <p class="empty">
+            Каталог собирается на стороне браузера. Включите JavaScript — или откройте
+            приложения напрямую: <a href="apps/">/apps/</a>.
+          </p>
+        </noscript>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap site-footer__inner">
+        <span>© HeadMad · статический каталог на GitHub Pages</span>
+        <span class="site-footer__spacer"></span>
+        <a href="https://github.com/HeadMad/headmad.github.io" rel="noopener noreferrer" target="_blank">Репозиторий</a>
+        <a href="apps/">Все приложения</a>
+      </div>
+    </footer>
+
+    <div class="install-bar" id="install-bar" role="dialog" aria-label="Установка приложения">
+      <img src="icons/icon-192.png" alt="" width="40" height="40" style="border-radius: 12px" />
+      <span class="install-bar__text">
+        <b>Установить каталог</b>
+        Работает офлайн, со своего домашнего экрана
+      </span>
+      <span class="install-bar__actions">
+        <button class="btn btn--ghost" id="install-dismiss" type="button">Позже</button>
+        <button class="btn btn--primary" id="install-accept" type="button">Установить</button>
+      </span>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <template id="card-template">
+      <li>
+        <article class="card">
+          <div class="card__top">
+            <img class="card__icon" alt="" width="52" height="52" loading="lazy" decoding="async" />
+            <div class="card__titles">
+              <h3 class="card__name"></h3>
+              <span class="card__cat"></span>
+            </div>
+          </div>
+          <p class="card__desc"></p>
+          <div class="card__tags"></div>
+          <div class="card__foot">
+            <span class="card__foot-main">
+              <span class="js-version"></span>
+              <span class="dot" aria-hidden="true"></span>
+              <span class="js-updated"></span>
+            </span>
+            <span class="card__go">
+              Открыть
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12h14m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </div>
+          <a class="card__link" href="#"><span class="sr-only"></span></a>
+        </article>
+      </li>
+    </template>
+
+    <script src="assets/js/catalog.js" type="module"></script>
+  </body>
+</html>
