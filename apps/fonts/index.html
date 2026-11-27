@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Fonts — Просмотрщик шрифтов</title>
+  <link rel="stylesheet" href="../../shared/fonts/fonts.css">
+
+  <link rel="stylesheet" href="./css/styles.css">
+  <script src="./js/app.js" defer></script>
+  <meta name="theme-color" content="#0a0c18" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Fonts" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+</head>
+
+<body>
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
+  <div class="bg-orb bg-orb-3"></div>
+
+  <div id="overlay" class="mobile-overlay hidden" data-action="close-sidebar"></div>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-group">
+        <button class="icon-button menu-button" data-action="open-sidebar" aria-label="Открыть меню">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 5h14M3 10h14M3 15h14"></path>
+          </svg>
+        </button>
+
+        <a class="brand" href="./" aria-label="Fonts">
+          <span class="brand-logo">F</span>
+          <span class="brand-title">Fonts</span>
+        </a>
+      </div>
+
+      <div class="header-group">
+        <span id="font-count" class="font-count"></span>
+
+        <button class="theme-button" data-action="toggle-theme" title="Переключить тему" aria-label="Переключить тему">
+          <svg class="theme-icon theme-icon-sun" width="18" height="18" fill="none" stroke="currentColor"
+            stroke-width="2" aria-hidden="true">
+            <circle cx="9" cy="9" r="4"></circle>
+            <path d="M9 1v2M9 15v2M1 9h2M15 9h2M3.3 3.3l1.4 1.4M13.3 13.3l1.4 1.4M3.3 14.7l1.4-1.4M13.3 4.7l1.4-1.4">
+            </path>
+          </svg>
+
+          <svg class="theme-icon theme-icon-moon" width="18" height="18" fill="none" stroke="currentColor"
+            stroke-width="2" aria-hidden="true">
+            <path d="M15 11a7 7 0 01-9-9 7 7 0 109 9z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-search">
+          <div class="search-box">
+            <svg class="search-icon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+              aria-hidden="true">
+              <circle cx="6.5" cy="6.5" r="4.5"></circle>
+              <path d="M10 10l3 3"></path>
+            </svg>
+
+            <input id="search-input" class="input search-input" type="search" placeholder="Поиск шрифтов..."
+              autocomplete="off">
+          </div>
+        </div>
+
+        <div id="font-list" class="font-list"></div>
+      </aside>
+
+      <main id="main-content" class="main-content">
+        <section id="welcome-screen" class="welcome-screen">
+          <div class="welcome-card fade-up">
+            <div class="welcome-aa">Aa</div>
+            <h1>Выберите шрифт</h1>
+            <p>Нажмите на шрифт в боковой панели</p>
+          </div>
+        </section>
+
+        <section id="font-detail" class="font-detail hidden"></section>
+      </main>
+    </div>
+  </div>
+  <script type="module">
+    // Регистрация service worker и установка PWA — общий модуль каталога.
+    import { registerServiceWorker, createInstallController, showToast } from '../../shared/pwa.js';
+    registerServiceWorker({ onUpdate: () => showToast('Обновление готово — перезагрузите страницу') });
+    createInstallController(document.getElementById('install-btn'));
+  </script>
+</body>
+
+</html>

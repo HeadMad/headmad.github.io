@@ -21,7 +21,12 @@
 │   └── pwa.js               # регистрация SW, установка, тосты, storage
 ├── apps/
 │   ├── index.html           # редирект на каталог
+│   ├── anything-to-pdf/     # любые файлы → PDF (vendor/: jspdf, pdf-lib, fontkit)
+│   ├── calculator/         # калькулятор с магией
 │   ├── focus-timer/         # помодоро-таймер
+│   ├── fonts/              # просмотрщик своих шрифтов (fonts/ + fonts.json)
+│   ├── px-converter/       # px ↔ rem ↔ em ↔ pt (vendor/fontawesome/)
+│   ├── stickerpack-json/   # конструктор стикерпаков (fonts/ — самохостинг Google Fonts)
 │   ├── pattern-studio/      # редактор паттернов (vendor/jszip.min.js)
 │   └── rsvp-reader/         # скорочтение (vendor/pdf.min.js, pdf.worker, jszip)
 ├── _template/               # шаблон нового приложения (не попадает в каталог)
@@ -29,7 +34,11 @@
     ├── build-catalog.mjs    # пересборка apps.json из apps/*/app.json
     ├── make_icons.py        # иконки каталога и focus-timer (Pillow)
     ├── make_app_icons.py    # иконки pattern-studio и rsvp-reader
-    └── import_html.py       # импорт одностраничного HTML в структуру apps/<slug>
+    ├── make_repo_app_icons.py # иконки calculator, anything-to-pdf, fonts, px-converter, stickerpack-json
+    ├── import_html.py       # импорт одностраничного HTML в структуру apps/<slug>
+    ├── pwa_wrap.py          # PWA-обвязка (manifest, иконки, регистрация SW) в index.html
+    ├── make_pwa_files.py    # manifest.webmanifest + sw.js из app.json и файлов папки
+    └── vendor_google_fonts.py # самохостинг Google Fonts для приложения
 ```
 
 ## Как добавить приложение
@@ -60,6 +69,7 @@ node scripts/build-catalog.mjs --check  # проверить, что apps.json �
 python3 scripts/make_icons.py           # перегенерировать иконки каталога и focus-timer
 python3 scripts/make_app_icons.py       # перегенерировать иконки pattern-studio и rsvp-reader
 python3 scripts/import_html.py in.html --slug my-app --name "My App"   # импорт одностраничного HTML
+python3 scripts/make_pwa_files.py my-app   # manifest + sw.js (после правки app.json/иконок)
 python3 -m http.server 8080             # локальный просмотр: http://localhost:8080
 ```
 

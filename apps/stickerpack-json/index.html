@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nano Banana Constructor v2.1</title>
+  
+  <style>
+    :root {
+      --ds-font-primary: 'Space Grotesk', sans-serif; --ds-font-secondary: 'DM Sans', sans-serif;
+      --ds-radius-lg: 14px; --ds-radius-md: 8px; --ds-radius-sm: 6px; --ds-radius-full: 50%;
+      --ds-transition-speed: 0.2s; --ds-transition-fn: ease-out; --ds-transition-speed-slow: 0.3s;
+      --ds-color-bg-main: #0e0f13; --ds-color-bg-secondary: #16171d; --ds-color-surface: #1c1d25;
+      --ds-color-surface-hover: #22232d; --ds-color-border: #2a2b36;
+      --ds-color-text-primary: #e8e6e1; --ds-color-text-secondary: #8a8892;
+      --ds-color-accent: #e5a93a; --ds-color-accent-dim: rgba(229, 169, 58, 0.12);
+      --ds-color-info: #3abbe5; --ds-color-info-dim: rgba(58, 187, 229, 0.12);
+      --ds-color-danger: #e55a7a; --ds-color-danger-dim: rgba(229, 90, 122, 0.12);
+      --ds-shadow-popover: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .ds-theme-light {
+      --ds-color-bg-main: #f0f1f5; --ds-color-bg-secondary: #ffffff; --ds-color-surface: #ffffff;
+      --ds-color-surface-hover: #f8f8f8; --ds-color-border: #dcdfe3;
+      --ds-color-text-primary: #1a1a1a; --ds-color-text-secondary: #6b7280;
+      --ds-color-accent-dim: rgba(229, 169, 58, 0.15); --ds-color-info-dim: rgba(58, 187, 229, 0.15);
+      --ds-color-danger-dim: rgba(229, 90, 122, 0.15); --ds-shadow-popover: 0 8px 24px rgba(0,0,0,0.1);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--ds-font-secondary); background-color: var(--ds-color-bg-main); color: var(--ds-color-text-primary); transition: background-color var(--ds-transition-speed-slow), color var(--ds-transition-speed-slow); -webkit-font-smoothing: antialiased; }
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+    .ds-h2 { font-family: var(--ds-font-primary); font-size: 18px; font-weight: 700; }
+    .ds-h3 { font-family: var(--ds-font-primary); font-size: 14px; font-weight: 600; color: var(--ds-color-text-secondary); text-transform: uppercase; letter-spacing: 1px; }
+    .ds-text-body { font-size: 14px; line-height: 1.5; } .ds-text-small { font-size: 13px; font-weight: 500; color: var(--ds-color-text-secondary); } .ds-text-micro { font-size: 12px; font-weight: 600; color: var(--ds-color-text-secondary); }
+    .ds-container { max-width: 600px; margin: 0 auto; padding: 20px 16px; }
+    .ds-flex { display: flex; } .ds-flex-col { flex-direction: column; } .ds-items-center { align-items: center; } .ds-justify-between { justify-content: space-between; }
+    .ds-gap-xs { gap: 8px; } .ds-gap-sm { gap: 12px; } .ds-gap-md { gap: 16px; } .ds-grow { flex-grow: 1; }
+    .ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-md); font-family: var(--ds-font-secondary); font-weight: 600; cursor: pointer; transition: all var(--ds-transition-speed) var(--ds-transition-fn); outline: none; background: transparent; color: var(--ds-color-text-secondary); }
+    .ds-btn--md { padding: 8px 16px; font-size: 14px; }
+    .ds-btn--icon { width: 32px; height: 32px; border-radius: var(--ds-radius-full); background-color: var(--ds-color-bg-secondary); flex-shrink: 0; }
+    .ds-btn:hover { color: var(--ds-color-text-primary); border-color: var(--ds-color-accent); background-color: var(--ds-color-accent-dim); }
+    .ds-btn.is-dimmed { opacity: 0.4; }
+    .ds-input { width: 100%; background-color: var(--ds-color-bg-secondary); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-md); color: var(--ds-color-text-primary); font-family: var(--ds-font-primary); font-weight: 600; padding: 8px 12px; outline: none; transition: border-color var(--ds-transition-speed), box-shadow var(--ds-transition-speed); }
+    .ds-input:focus { border-color: var(--ds-color-accent); box-shadow: 0 0 0 3px var(--ds-color-accent-dim); }
+    .ds-input--large { font-size: 18px; padding: 4px 8px; background: transparent; border: none; text-align: center; font-family: var(--ds-font-primary); }
+    .ds-input--large:focus { box-shadow: none; }
+    .ds-select { background-color: var(--ds-color-bg-secondary); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-md); color: var(--ds-color-text-primary); font-family: var(--ds-font-primary); font-size: 14px; font-weight: 600; padding: 8px 12px; outline: none; cursor: pointer; width: 100%; -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='%238a8892' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 5h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+    .ds-card { background-color: var(--ds-color-surface); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-lg); padding: 20px; transition: border-color var(--ds-transition-speed-slow); }
+    .ds-switch { position: relative; display: inline-block; width: 36px; height: 20px; flex-shrink: 0; }
+    .ds-switch input { opacity: 0; width: 0; height: 0; }
+    .ds-switch__slider { position: absolute; cursor: pointer; inset: 0; background-color: var(--ds-color-border); transition: var(--ds-transition-speed-slow); border-radius: 20px; }
+    .ds-switch__slider::before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: var(--ds-color-text-secondary); transition: var(--ds-transition-speed-slow); border-radius: 50%; }
+    .ds-switch input:checked + .ds-switch__slider { background-color: var(--ds-color-accent-dim); }
+    .ds-switch input:checked + .ds-switch__slider::before { transform: translateX(16px); background-color: var(--ds-color-accent); }
+    .ds-toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(80px); background-color: var(--ds-color-surface); border: 1px solid var(--ds-color-border); color: var(--ds-color-text-primary); padding: 10px 22px; border-radius: var(--ds-radius-md); font-size: 13px; font-weight: 500; z-index: 300; opacity: 0; pointer-events: none; transition: transform 0.35s cubic-bezier(0.22,1,0.36,1), opacity 0.35s; display: flex; align-items: center; gap: 8px; }
+    .ds-toast.is-open { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .ds-text-accent { color: var(--ds-color-accent); } .ds-text-muted { color: var(--ds-color-text-secondary); } .ds-mb-md { margin-bottom: 16px; }
+    .ds-flash { animation: dsFlashBg 0.6s ease-out; }
+    .ds-hidden { display: none !important; }
+    @keyframes dsPopIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes dsFlashBg { 0% { background-color: var(--ds-color-accent-dim); } 100% { background-color: transparent; } }
+
+    .header-bar { position: sticky; top: 0; z-index: 50; background-color: var(--ds-color-bg-main); padding: 10px 0; border-bottom: 1px solid var(--ds-color-border); }
+    .field-group { margin-bottom: 16px; }
+    .field-group label { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .color-input-wrapper { position: relative; flex: 1; }
+    .color-input-wrapper input[type="color"] { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border: none; background: none; cursor: pointer; padding: 0; }
+    .color-input-wrapper input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    .color-input-wrapper input[type="color"]::-webkit-color-swatch { border: 2px solid var(--ds-color-border); border-radius: 4px; }
+    .list-item { background-color: var(--ds-color-bg-secondary); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-md); padding: 12px; margin-bottom: 8px; animation: dsPopIn 0.15s var(--ds-transition-fn); }
+    .remove-btn { color: var(--ds-color-danger); border: none; background: transparent; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 50%; transition: background 0.2s; flex-shrink: 0; }
+    .remove-btn:hover { background-color: var(--ds-color-danger-dim); }
+    .input-wrapper { position: relative; display: flex; align-items: center; }
+    .input-wrapper .ds-input { padding-right: 36px; }
+    .input-wrapper .inner-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--ds-color-text-secondary); cursor: pointer; padding: 4px; display: flex; transition: color 0.2s; z-index: 2; }
+    .input-wrapper .inner-btn:hover { color: var(--ds-color-accent); }
+    
+    .json-output-container { position: relative; margin-top: 16px; }
+    .json-output { background-color: var(--ds-color-bg-secondary); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-md); padding: 16px; font-family: monospace; font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; max-height: 400px; overflow-y: auto; color: var(--ds-color-text-secondary); position: relative; }
+    .json-output .key { color: var(--ds-color-info); } .json-output .string { color: var(--ds-color-accent); }
+    .copy-json-btn { position: absolute; top: 8px; right: 8px; background: var(--ds-color-surface); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-md); padding: 6px; cursor: pointer; color: var(--ds-color-text-secondary); z-index: 2; transition: all 0.2s; }
+    .copy-json-btn:hover { color: var(--ds-color-accent); border-color: var(--ds-color-accent); }
+
+    .stk-accordion { border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-md); margin-bottom: 8px; overflow: visible; background-color: var(--ds-color-bg-secondary); }
+    .stk-header { background-color: var(--ds-color-bg-secondary); padding: 10px 16px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; user-select: none; border-radius: var(--ds-radius-md); }
+    .stk-header:hover { background-color: var(--ds-color-surface-hover); }
+    .stk-header-left { display: flex; align-items: center; gap: 10px; font-family: var(--ds-font-primary); font-weight: 600; min-width: 0; }
+    .stk-pencil-badge { color: var(--ds-color-accent); display: none; flex-shrink: 0; }
+    .stk-body { padding: 16px; border-top: 1px solid var(--ds-color-border); background-color: var(--ds-color-surface); display: none; border-radius: 0 0 var(--ds-radius-md) var(--ds-radius-md); }
+    .stk-body.is-open { display: block; }
+    .stk-chevron { transition: transform 0.2s; color: var(--ds-color-text-secondary); flex-shrink: 0; }
+    .stk-chevron.rotated { transform: rotate(180deg); }
+
+    .popover-content { display: none; position: absolute; top: calc(100% + 8px); right: 0; min-width: 200px; background-color: var(--ds-color-surface); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-md); padding: 8px; box-shadow: var(--ds-shadow-popover); z-index: 60; }
+    .popover-content.is-open { display: block; animation: dsPopIn 0.15s var(--ds-transition-fn); }
+    .popover-content .menu-btn { width: 100%; background: none; border: none; color: var(--ds-color-text-primary); font-family: var(--ds-font-secondary); font-weight: 500; font-size: 14px; padding: 8px 12px; text-align: left; cursor: pointer; border-radius: var(--ds-radius-sm); display: flex; align-items: center; gap: 8px; }
+    .popover-content .menu-btn:hover { background-color: var(--ds-color-accent-dim); color: var(--ds-color-accent); }
+
+    .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 90; display: none; opacity: 0; transition: opacity 0.3s; }
+    .sidebar-overlay.is-open { display: block; opacity: 1; }
+    .sidebar { position: fixed; top: 0; left: 0; width: 280px; height: 100%; background-color: var(--ds-color-surface); border-right: 1px solid var(--ds-color-border); z-index: 100; transform: translateX(-100%); transition: transform 0.3s ease-out; display: flex; flex-direction: column; }
+    .sidebar.is-open { transform: translateX(0); }
+    .sidebar-header { padding: 16px; border-bottom: 1px solid var(--ds-color-border); display: flex; justify-content: space-between; align-items: center; }
+    .sidebar-list { list-style: none; padding: 12px; overflow-y: auto; flex-grow: 1; }
+    .sidebar-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: var(--ds-radius-md); cursor: pointer; color: var(--ds-color-text-secondary); transition: all 0.2s; margin-bottom: 4px; }
+    .sidebar-item:hover, .sidebar-item.is-active { background-color: var(--ds-color-accent-dim); color: var(--ds-color-text-primary); }
+    .sidebar-footer { padding: 16px; border-top: 1px solid var(--ds-color-border); display: flex; flex-direction: column; gap: 8px; }
+
+    .collapsible-header { cursor: pointer; user-select: none; }
+    .collapsible-header:hover .ds-h2 { color: var(--ds-color-accent); }
+
+    /* Кастомный селект шрифтов */
+    .ds-font-select { position: relative; width: 100%; }
+    .ds-font-select__header { background-color: var(--ds-color-bg-secondary); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-md); color: var(--ds-color-text-primary); font-family: var(--ds-font-primary); font-size: 14px; font-weight: 600; padding: 8px 32px 8px 12px; outline: none; cursor: pointer; transition: border-color var(--ds-transition-speed); user-select: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='%238a8892' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 5h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+    .ds-font-select__header:hover { border-color: var(--ds-color-accent); }
+    .ds-font-select.is-open .ds-font-select__header { border-color: var(--ds-color-accent); box-shadow: 0 0 0 3px var(--ds-color-accent-dim); }
+    .ds-font-select__list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background-color: var(--ds-color-surface); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-md); box-shadow: var(--ds-shadow-popover); z-index: 70; display: none; max-height: 220px; overflow-y: auto; padding: 4px; }
+    .ds-font-select.is-open .ds-font-select__list { display: block; animation: dsPopIn 0.15s var(--ds-transition-fn); }
+    .ds-font-select__item { padding: 8px 12px; cursor: pointer; border-radius: var(--ds-radius-sm); font-size: 15px; transition: background-color 0.15s, color 0.15s; color: var(--ds-color-text-primary); }
+    .ds-font-select__item:hover { background-color: var(--ds-color-accent-dim); color: var(--ds-color-accent); }
+    .ds-font-select__item.is-active { background-color: var(--ds-color-accent-dim); color: var(--ds-color-accent); font-weight: 700; }
+  </style>
+  <meta name="theme-color" content="#0e0f13" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Nano Banana" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+</head>
+<body>
+
+  <input type="file" id="jsonFileInput" accept=".json" style="display: none;">
+
+  <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <div id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <div class="ds-h2" style="font-size: 16px;">Мои стикерпаки</div>
+      <button class="ds-btn ds-btn--icon" onclick="toggleSidebar()" style="width: 28px; height: 28px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <ul id="sidebarList" class="sidebar-list"></ul>
+    <div class="sidebar-footer">
+      <button class="ds-btn ds-btn--md" style="width: 100%; border-style: dashed;" onclick="document.getElementById('jsonFileInput').click()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Загрузить из JSON
+      </button>
+      <button class="ds-btn ds-btn--md ds-text-accent" style="width: 100%; border-style: dashed;" onclick="createNewPack()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Создать новый
+      </button>
+    </div>
+  </div>
+
+  <div class="header-bar">
+    <div class="ds-container ds-flex ds-items-center ds-gap-sm">
+      <button class="ds-btn ds-btn--icon" onclick="toggleSidebar()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <input type="text" id="packNameInput" class="ds-input ds-input--large ds-grow" value="Новый стикерпак">
+      
+      <div class="input-wrapper" style="position: relative; width: 32px; height: 32px;">
+        <button id="saveBtn" class="ds-btn ds-btn--icon is-dimmed" onclick="toggleSavePopover(event)" title="Сохранить">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        </button>
+        <div id="savePopover" class="popover-content" style="width: 220px; right: 0;">
+          <div class="ds-flex ds-flex-col">
+            <button class="menu-btn" onclick="savePack()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              Сохранить
+            </button>
+            <button class="menu-btn" onclick="savePackAs()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Сохранить как...
+            </button>
+            <button class="menu-btn" onclick="downloadJSON()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Сохранить JSON
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button class="ds-btn ds-btn--icon" onclick="toggleTheme()" title="Сменить тему" id="themeToggleBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="ds-container">
+    <!-- Блок 1 -->
+    <div class="ds-card ds-mb-md">
+      <div class="ds-h2 ds-mb-md">1. Источники</div>
+      <div id="sourcesList" class="ds-mb-md"></div>
+      <button onclick="addSource()" class="ds-btn ds-btn--md" style="width: 100%; border-style: dashed;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Добавить источник
+      </button>
+    </div>
+
+    <!-- Блок 2 -->
+    <div class="ds-card ds-mb-md">
+      <div class="ds-h2 ds-mb-md">2. Экспорт и Фон</div>
+      <div class="ds-flex ds-gap-sm">
+        <div class="field-group ds-grow" style="margin-bottom: 0;"><label class="ds-text-small">Формат</label><select id="outFormat" class="ds-select"><option value="png">PNG</option><option value="jpg">JPG</option><option value="webp">WEBP</option></select></div>
+        <div class="field-group ds-grow" style="margin-bottom: 0;"><label class="ds-text-small">Пропорции</label><select id="outAspect" class="ds-select"><option value="1:1">1:1</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="16:9">16:9</option><option value="9:16">9:16</option></select></div>
+        <div class="field-group ds-grow" style="margin-bottom: 0;"><label class="ds-text-small">Цвет фона</label><div class="color-input-wrapper"><input type="text" id="bgColor" class="ds-input" value="#00FF00"><input type="color" value="#00FF00" oninput="document.getElementById('bgColor').value=this.value"></div></div>
+      </div>
+    </div>
+
+    <!-- Блок 3 -->
+    <div class="ds-card ds-mb-md">
+      <div class="ds-h2 ds-mb-md">3. Глобальные настройки</div>
+      
+      <div class="ds-flex ds-gap-xs ds-items-center ds-mb-md">
+        <div class="ds-text-small" style="white-space: nowrap;">Стиль стикеров</div>
+        <select id="stylePreset" class="ds-select ds-grow" onchange="applyStylePreset(this.value)"></select>
+        <button class="ds-btn ds-btn--icon" onclick="toggleGlobalBlock('styleFields', this)" title="Настроить стиль">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+        </button>
+      </div>
+      <div id="styleFields" class="ds-hidden">
+        <div class="ds-flex ds-gap-sm ds-mb-md">
+          <div class="field-group ds-grow" style="margin-bottom: 0;"><label class="ds-text-small">Арт-стиль</label><input type="text" id="styleArt" class="ds-input" value="" oninput="syncStylePreset()"></div>
+          <div class="field-group ds-grow" style="margin-bottom: 0;"><label class="ds-text-small">Пропорции</label><input type="text" id="styleProportions" class="ds-input" value="" oninput="syncStylePreset()"></div>
+        </div>
+        <div class="field-group"><label class="ds-text-small">Тени</label><input type="text" id="styleShading" class="ds-input" value="" oninput="syncStylePreset()"></div>
+      </div>
+
+      <div class="ds-h3 ds-mb-md" style="margin-top: 24px;">Обводка</div>
+      <div class="ds-flex ds-items-center ds-gap-md">
+        <label class="ds-switch"><input type="checkbox" id="outlineEnabled" checked onchange="toggleOutlineFields()"><span class="ds-switch__slider"></span></label>
+        <span class="ds-text-body">Включить</span>
+        <div id="outlineFields" class="ds-flex ds-gap-sm ds-grow">
+          <div class="color-input-wrapper ds-grow"><input type="text" id="outlineColor" class="ds-input" value="#FFFFFF"><input type="color" value="#FFFFFF" oninput="document.getElementById('outlineColor').value=this.value"></div>
+          <input type="number" id="outlineThickness" class="ds-input" value="8" min="0" style="width: 80px;">
+        </div>
+      </div>
+
+      <div style="margin-top: 24px;">
+        <div class="ds-h3 ds-mb-md">Персонаж</div>
+        <div class="ds-flex ds-gap-xs ds-items-center ds-mb-md">
+          <select id="charPreset" class="ds-select ds-grow" onchange="applyAppearancePreset(this.value, 'char')"></select>
+          <button class="ds-btn ds-btn--icon" onclick="toggleGlobalBlock('charFields', this)" title="Настроить персонажа">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+          </button>
+        </div>
+        <div id="charFields" class="ds-hidden">
+          <div class="ds-flex ds-gap-sm ds-mb-md">
+            <div class="field-group ds-grow" style="margin-bottom: 0;"><label class="ds-text-small">Роль</label><input type="text" id="charRole" class="ds-input" value="default" oninput="syncCharPreset(); updateGlobalAppLabels()"></div>
+            <div class="field-group ds-grow" style="margin-bottom: 0;"><label class="ds-text-small">Одежда</label><input type="text" id="charOutfit" class="ds-input" value="casual" oninput="syncCharPreset()"></div>
+          </div>
+          <div class="field-group"><label class="ds-text-small">Аксессуары <span class="ds-text-muted">(через запятую)</span></label><input type="text" id="charAccessories" class="ds-input" placeholder="glasses, hat" oninput="syncCharPreset()"></div>
+        </div>
+      </div>
+
+      <div class="ds-h3 ds-mb-md" style="margin-top: 24px;">Сохранить признаки</div>
+      <div id="preserveList" class="ds-mb-md"></div>
+      <button onclick="addPreserve('')" class="ds-btn ds-btn--md" style="width: 100%; border-style: dashed;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Добавить признак
+      </button>
+
+      <div class="ds-h3 ds-mb-md" style="margin-top: 24px;">Текст</div>
+      <div class="ds-flex ds-gap-sm">
+        <div class="field-group ds-grow" style="margin-bottom: 0;">
+          <label class="ds-text-small">Шрифт</label>
+          <div id="textFont" class="ds-font-select" data-value="Montserrat"></div>
+        </div>
+        <div class="field-group ds-grow" style="margin-bottom: 0;">
+          <label class="ds-text-small">Цвет текста</label>
+          <div class="color-input-wrapper"><input type="text" id="textColor" class="ds-input" value="#FFFFFF"><input type="color" value="#FFFFFF" oninput="document.getElementById('textColor').value=this.value"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Блок 4 -->
+    <div class="ds-card ds-mb-md">
+      <div class="ds-h2 ds-mb-md">4. Стикеры</div>
+      <div id="stickersList"></div>
+      <button onclick="addSticker()" class="ds-btn ds-btn--md" style="width: 100%; border-style: dashed; margin-top: 8px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Добавить стикер
+      </button>
+    </div>
+
+    <!-- Блок 5 -->
+    <div class="ds-card ds-mb-md">
+      <div class="ds-flex ds-justify-between ds-items-center collapsible-header" onclick="toggleGlobalBlock('rulesFields', this.querySelector('.ds-btn'))">
+        <div class="ds-h2">5. Правила</div>
+        <button class="ds-btn ds-btn--icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+        </button>
+      </div>
+      <div id="rulesFields" class="ds-hidden" style="margin-top: 16px;">
+        <div id="rulesList" class="ds-mb-md"></div>
+        <button onclick="addRule('')" class="ds-btn ds-btn--md" style="width: 100%; border-style: dashed;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Добавить правило
+        </button>
+      </div>
+    </div>
+
+    <!-- Генерация -->
+    <div class="ds-card ds-mb-md" style="border-color: var(--ds-color-accent); background: var(--ds-color-accent-dim);">
+      <button onclick="generateJSON()" class="ds-btn" style="width: 100%; padding: 12px; background-color: var(--ds-color-accent); color: #000; border: none; border-radius: var(--ds-radius-md); font-size: 16px; font-weight: 700;">Сгенерировать JSON</button>
+      <div id="jsonOutputContainer" class="json-output-container" style="display: none;">
+        <div id="jsonOutput" class="json-output"></div>
+        <button onclick="copyJson()" class="copy-json-btn" title="Копировать"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="ds-toast">Скопировано!</div>
+
+  <!-- Подключение файлов с данными -->
+  <script src="data-styles.js"></script>
+  <script src="data-appearances.js"></script>
+  <script src="data-sticker-options.js"></script>
+  <script src="data-template.js"></script>
+
+  <script>
+    let stylePresets = STYLES_PRESETS;
+    let appearancePresets = APPEARANCES_PRESETS;
+    const stickerOptionsRaw = STICKER_OPTIONS;
+    
+    const FONTS = ["Montserrat", "Inter", "Roboto", "Open Sans", "Nunito", "Comfortaa", "Pacifico", "Caveat", "Bad Script", "Marck Script"];
+
+    // Динамическая загрузка шрифтов с подстановкой только нужных символов
+    function loadOptimizedFonts() {
+      const fontString = FONTS.join('');
+      const uniqueChars = [...new Set(fontString.split(''))].join('');
+      const fontFamilies = FONTS.map(f => `family=${f.replace(/ /g, '+')}`).join('&');
+      const url = './fonts/fonts.css'; // локальные шрифты (офлайн), см. scripts/vendor_google_fonts.py
+      
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = url;
+      document.head.appendChild(link);
+    }
+    loadOptimizedFonts();
+
+    // Генерация HTML кастомного селекта шрифтов (ИСПРАВЛЕНО)
+    function renderFontSelect(idOrClass, currentValue, isClass = false) {
+      let attrs = `class="ds-font-select ${isClass ? idOrClass : ''}" data-value="${currentValue}"`;
+      if (!isClass) {
+        attrs += ` id="${idOrClass}"`;
+      }
+
+      let itemsHtml = `<div class="ds-font-select__item" data-value="" style="font-family: var(--ds-font-primary)">Не переопределять</div>`;
+      
+      FONTS.forEach(font => {
+        const isActive = font === currentValue ? ' is-active' : '';
+        itemsHtml += `<div class="ds-font-select__item${isActive}" data-value="${font}" style="font-family: '${font}'">${font}</div>`;
+      });
+
+      const displayValue = currentValue || 'Не переопределять';
+      const displayFont = currentValue ? `'${currentValue}'` : "var(--ds-font-primary)";
+
+      return `
+        <div ${attrs}>
+          <div class="ds-font-select__header" style="font-family: ${displayFont}">${displayValue}</div>
+          <div class="ds-font-select__list">${itemsHtml}</div>
+        </div>
+      `;
+    }
+
+    // Установка значения кастомного селекта программно
+    function setFontSelectValue(selectEl, value) {
+      if (!selectEl) return;
+      selectEl.dataset.value = value;
+      const header = selectEl.querySelector('.ds-font-select__header');
+      const displayValue = value || 'Не переопределять';
+      const displayFont = value ? `'${value}'` : "var(--ds-font-primary)";
+      header.textContent = displayValue;
+      header.style.fontFamily = displayFont;
+
+      selectEl.querySelectorAll('.ds-font-select__item').forEach(item => {
+        item.classList.toggle('is-active', item.dataset.value === value);
+      });
+    }
+
+    const ICO_TRASH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--ds-color-danger)"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>';
+
+    let stickerIdCounter = 0;
+    let currentPackId = '';
+    let isDirty = false;
+
+    function parseJsonToState(json) {
+      const state = { packName: json.pack_name || 'Новый стикерпак', inputs: {}, sources: [], preserve: [], stickers: [], rules: [] };
+      if (json.export) { state.inputs.outFormat = json.export.format || 'png'; state.inputs.outAspect = json.export.aspect_ratio || '1:1'; }
+      if (json.background) { state.inputs.bgColor = json.background.color || '#00FF00'; }
+      if (json.sticker_style) {
+        state.inputs.styleArt = json.sticker_style.art_style || ''; state.inputs.styleShading = json.sticker_style.shading || ''; state.inputs.styleProportions = json.sticker_style.proportions || '';
+        if (json.sticker_style.outline) { state.inputs.outlineEnabled = json.sticker_style.outline.enabled; state.inputs.outlineColor = json.sticker_style.outline.color || '#FFFFFF'; state.inputs.outlineThickness = json.sticker_style.outline.thickness || 0; }
+      }
+      if (json.text_style) { state.inputs.textFont = json.text_style.font_family || 'Montserrat'; state.inputs.textColor = json.text_style.color || '#FFFFFF'; }
+      if (json.character) {
+        state.preserve = json.character.preserve || [];
+        if (json.character.appearance) { state.inputs.charRole = json.character.appearance.role || ''; state.inputs.charOutfit = json.character.appearance.outfit || ''; state.inputs.charAccessories = (json.character.appearance.accessories || []).join(', '); }
+      }
+      if (json.sources) { state.sources = json.sources.map(s => ({ id: s.id || '', role: s.role || '', desc: s.description || '' })); }
+      if (json.rules) { state.rules = json.rules; }
+      if (json.stickers) {
+        state.stickers = json.stickers.map(s => {
+          const stickerState = { id: s.id, preset: '', emotion: s.emotion || '', text: s.text || '', pose: s.pose || '', source: s.source || 'main', appPreset: 'global', ovRole: '', ovOutfit: '', ovAcc: '', ovFont: '', ovColor: '', isOpen: false, charEditOpen: false };
+          const preset = stickerOptionsRaw.find(p => typeof p === 'object' && p.emotion === s.emotion && p.pose === s.pose && (p.text || '') === (s.text || ''));
+          if (preset) stickerState.preset = preset.id;
+          if (s.appearance_override) {
+            stickerState.ovRole = s.appearance_override.role || ''; stickerState.ovOutfit = s.appearance_override.outfit || ''; stickerState.ovAcc = (s.appearance_override.accessories || []).join(', ');
+            if (stickerState.ovRole || stickerState.ovOutfit || stickerState.ovAcc) { stickerState.appPreset = 'custom'; stickerState.charEditOpen = true; }
+          }
+          if (s.text_override) { stickerState.ovFont = s.text_override.font_family || ''; stickerState.ovColor = s.text_override.color || ''; }
+          return stickerState;
+        });
+      }
+      return state;
+    }
+
+    function init() {
+      const styleSelect = document.getElementById('stylePreset');
+      stylePresets.forEach(p => styleSelect.appendChild(new Option(p.name, p.id)));
+      const appSelect = document.getElementById('charPreset');
+      appearancePresets.forEach(p => appSelect.appendChild(new Option(p.name, p.id)));
+
+      // Инициализация глобального селекта шрифтов
+      document.getElementById('textFont').outerHTML = renderFontSelect('textFont', 'Montserrat');
+
+      loadPacksList();
+      loadState();
+      toggleOutlineFields();
+      updateGlobalAppLabels();
+      initTheme();
+      
+      document.getElementById('jsonFileInput').addEventListener('change', handleFileUpload);
+      
+      let saveTimeout;
+      function debounceSave() { clearTimeout(saveTimeout); saveTimeout = setTimeout(autoSaveState, 400); }
+      document.body.addEventListener('input', e => { debounceSave(); setDirty(true); });
+      document.body.addEventListener('change', e => { debounceSave(); setDirty(true); });
+      
+      document.addEventListener('click', e => {
+        // Обработка кликов по кастомному селекту шрифтов
+        const fontItem = e.target.closest('.ds-font-select__item');
+        if (fontItem) {
+          const select = fontItem.closest('.ds-font-select');
+          setFontSelectValue(select, fontItem.dataset.value);
+          select.classList.remove('is-open');
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          
+          const stickerBody = select.closest('.stk-body');
+          if (stickerBody) checkStickerModification(stickerBody);
+          return;
+        }
+
+        const fontHeader = e.target.closest('.ds-font-select__header');
+        if (fontHeader) {
+          const select = fontHeader.closest('.ds-font-select');
+          document.querySelectorAll('.ds-font-select.is-open').forEach(s => { if(s !== select) s.classList.remove('is-open'); });
+          select.classList.toggle('is-open');
+          return;
+        }
+
+        // Закрытие поповеров и селектов при клике вне
+        if (!e.target.closest('.ds-font-select') && !e.target.closest('.inner-btn') && !e.target.closest('#saveBtn')) {
+          document.querySelectorAll('.ds-font-select.is-open, .popover-content.is-open').forEach(p => p.classList.remove('is-open'));
+        }
+      });
+    }
+
+    function initTheme() { if (localStorage.getItem('banana_theme') === 'light') document.body.classList.add('ds-theme-light'); }
+    function toggleTheme() { document.body.classList.toggle('ds-theme-light'); localStorage.setItem('banana_theme', document.body.classList.contains('ds-theme-light') ? 'light' : 'dark'); }
+    function setDirty(state) { isDirty = state; const btn = document.getElementById('saveBtn'); if (isDirty) btn.classList.remove('is-dimmed'); else btn.classList.add('is-dimmed'); }
+    function toggleGlobalBlock(id, btn) { document.getElementById(id).classList.toggle('ds-hidden'); if(btn) btn.classList.toggle('ds-text-accent'); }
+    function toggleOutlineFields() { document.getElementById('outlineFields').style.display = document.getElementById('outlineEnabled').checked ? 'flex' : 'none'; }
+
+    function syncStylePreset() { const art = document.getElementById('styleArt').value, shade = document.getElementById('styleShading').value, prop = document.getElementById('styleProportions').value; document.getElementById('stylePreset').value = (stylePresets.find(p => p.id !== 'custom' && p.art_style === art && p.shading === shade && p.proportions === prop) || {}).id || 'custom'; }
+    function applyStylePreset(id) { if (id === 'custom') return; const p = stylePresets.find(s => s.id === id); if (!p) return; document.getElementById('styleArt').value = p.art_style; document.getElementById('styleShading').value = p.shading; document.getElementById('styleProportions').value = p.proportions; document.getElementById('outlineEnabled').checked = p.outline.enabled; document.getElementById('outlineColor').value = p.outline.color; document.getElementById('outlineThickness').value = p.outline.thickness; toggleOutlineFields(); }
+
+    function syncCharPreset() { const outfit = document.getElementById('charOutfit').value, role = document.getElementById('charRole').value, acc = document.getElementById('charAccessories').value; document.getElementById('charPreset').value = (appearancePresets.find(p => p.id !== 'custom' && p.outfit === outfit && p.role === role && p.accessories.join(', ') === acc) || {}).id || 'custom'; }
+    function applyAppearancePreset(id) { if (id === 'custom') return; const p = appearancePresets.find(a => a.id === id); if (!p) return; document.getElementById('charOutfit').value = p.outfit; document.getElementById('charRole').value = p.role; document.getElementById('charAccessories').value = p.accessories.join(', '); updateGlobalAppLabels(); }
+    
+    function updateGlobalAppLabels() { 
+      const globalPresetId = document.getElementById('charPreset').value; 
+      let label = "По умолчанию (Кастомный)"; 
+      if (globalPresetId !== 'custom') { const p = appearancePresets.find(a => a.id === globalPresetId); if(p) label = `По умолчанию (${p.name})`; } 
+      else { const role = document.getElementById('charRole').value || 'Кастомный'; label = `По умолчанию (${role})`; } 
+      const globalRole = document.getElementById('charRole').value, globalOutfit = document.getElementById('charOutfit').value, globalAcc = document.getElementById('charAccessories').value;
+      document.querySelectorAll('.stk-app-preset').forEach(select => {
+        select.querySelector('option[value="global"]').textContent = label;
+        if (select.value === 'global') { const body = select.closest('.stk-body'); body.querySelector('.stk-ov-role').placeholder = globalRole || 'Из глобального'; body.querySelector('.stk-ov-outfit').placeholder = globalOutfit || 'Из глобального'; body.querySelector('.stk-ov-acc').placeholder = globalAcc || 'Из глобического'; }
+      });
+    }
+
+    function getAvailableSources() { const sources = Array.from(document.querySelectorAll('#sourcesList .src-id')).map(i => i.value.trim()).filter(Boolean); return sources.length > 0 ? sources : ['main']; }
+    function updateAllSourceSelects() { const available = getAvailableSources(); document.querySelectorAll('.stk-source').forEach(select => { const currentVal = select.value; select.innerHTML = ''; available.forEach(src => select.appendChild(new Option(src, src))); select.value = available.includes(currentVal) ? currentVal : available[0]; }); }
+
+    function addSource(id = '', role = '', desc = '') { const container = document.getElementById('sourcesList'); const div = document.createElement('div'); div.className = 'list-item'; div.innerHTML = `<div class="ds-flex ds-justify-between ds-items-center" style="margin-bottom: 8px;"><span class="ds-text-small">Источник</span><button class="remove-btn" onclick="this.closest('.list-item').remove(); updateAllSourceSelects();">${ICO_TRASH}</button></div><div class="ds-flex ds-gap-xs ds-mb-md"><div class="field-group ds-grow" style="margin-bottom: 0;"><label class="ds-text-small">ID</label><input type="text" class="ds-input src-id" value="${id}" placeholder="main" oninput="updateAllSourceSelects()"></div><div class="field-group ds-grow" style="margin-bottom: 0;"><label class="ds-text-small">Role</label><input type="text" class="ds-input src-role" value="${role}" placeholder="primary_face"></div></div><div class="field-group" style="margin-bottom: 0;"><label class="ds-text-small">Описание</label><input type="text" class="ds-input src-desc" value="${desc}" placeholder="Основное фото лица"></div>`; container.appendChild(div); updateAllSourceSelects(); }
+
+    function addPreserve(val = '') { const container = document.getElementById('preserveList'); const div = document.createElement('div'); div.className = 'list-item ds-flex ds-items-center ds-gap-xs'; div.innerHTML = `<input type="text" class="ds-input ds-grow preserve-val" value="${val}" placeholder="Что сохранить"><button class="remove-btn" onclick="this.closest('.list-item').remove()">${ICO_TRASH}</button>`; container.appendChild(div); if (!val) div.querySelector('.preserve-val').focus(); }
+
+    function addRule(val = '') { const container = document.getElementById('rulesList'); const div = document.createElement('div'); div.className = 'list-item ds-flex ds-items-center ds-gap-xs'; div.innerHTML = `<input type="text" class="ds-input ds-grow rule-val" value="${val}" placeholder="Введите правило"><button class="remove-btn" onclick="this.closest('.list-item').remove()">${ICO_TRASH}</button>`; container.appendChild(div); if (!val) div.querySelector('.rule-val').focus(); }
+
+    function addSticker(id = null, presetId = '', emotion = '', pose = '', text = '', source = '') {
+      if (!id) id = ++stickerIdCounter; const container = document.getElementById('stickersList'); const div = document.createElement('div'); div.className = 'stk-accordion';
+      let stickerPresetOpts = '<option value="">Кастомный</option>'; let lastGroup = '';
+      stickerOptionsRaw.forEach(item => { if (typeof item === 'string') { lastGroup = item.replace(/─/g, '').trim(); } else { const sel = item.id === presetId ? 'selected' : ''; stickerPresetOpts += `<option value="${item.id}" ${sel}>${item.emotion}</option>`; } });
+      const globalPresetId = document.getElementById('charPreset').value; const globalAppName = appearancePresets.find(p=>p.id===globalPresetId)?.name || document.getElementById('charRole').value || 'Кастомный';
+      let appOpts = `<option value="global">По умолчанию (${globalAppName})</option><option value="custom">Кастомный</option>`; appearancePresets.forEach(p => { if(p.id !== 'custom') appOpts += `<option value="${p.id}">${p.name}</option>`; });
+      const availableSources = getAvailableSources(); let sourceOpts = ''; availableSources.forEach(src => sourceOpts += `<option value="${src}">${src}</option>`);
+      
+      div.innerHTML = `<div class="stk-header" onclick="toggleAccordion(this)"><div class="stk-header-left"><svg class="stk-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg><span class="stk-title">#<span class="stk-num"></span> <span class="stk-title-emotion">${emotion || 'Новый'}</span> <span class="ds-text-muted stk-title-text">${text ? '- ' + text : ''}</span></span><span class="stk-pencil-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></span></div><button class="remove-btn" onclick="event.stopPropagation(); this.closest('.stk-accordion').remove(); updateStickerNumbers();">${ICO_TRASH}</button></div><div class="stk-body"><input type="hidden" class="stk-id" value="${id}"><div class="ds-flex ds-gap-xs ds-mb-md"><div class="field-group" style="margin-bottom: 0; flex: 0.4;"><label class="ds-text-small">Источник</label><select class="ds-select stk-source">${sourceOpts}</select></div><div class="field-group ds-grow" style="margin-bottom: 0;"><label class="ds-text-small">Вариант</label><select class="ds-select stk-preset" onchange="applyStickerPreset(this)">${stickerPresetOpts}</select></div></div><div class="field-group"><label class="ds-text-small">Эмоция</label><input type="text" class="ds-input stk-emotion" value="${emotion}" placeholder="Радость" oninput="markAsCustom(this); updateStickerTitle(this);"></div><div class="field-group"><label class="ds-text-small">Текст</label><div class="input-wrapper"><input type="text" class="ds-input stk-text" value="${text || ''}" placeholder="Пусто = без надписи" oninput="markAsCustom(this); updateStickerTitle(this);"><button class="inner-btn" onclick="event.stopPropagation(); toggleCustomPopover(this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></button><div class="popover-content" style="right: -10px; top: calc(100% + 4px); width: 240px;"><div class="field-group" style="margin-bottom: 8px;"><label class="ds-text-micro" style="margin-bottom: 4px;">Шрифт</label>${renderFontSelect('stk-ov-font-select', '', true)}</div><div class="field-group" style="margin-bottom: 0;"><label class="ds-text-micro" style="margin-bottom: 4px;">Цвет текста</label><div class="color-input-wrapper"><input type="text" class="ds-input stk-ov-color" value="" placeholder="#FF0000" oninput="checkStickerModification(this.closest('.stk-body'))"><input type="color" value="#FF0000" oninput="this.previousElementSibling.value=this.value; checkStickerModification(this.closest('.stk-body'))"></div></div></div></div></div><div class="field-group"><label class="ds-text-small">Примечания (Поза)</label><input type="text" class="ds-input stk-pose" value="${pose}" placeholder="машет рукой" oninput="markAsCustom(this)"></div><div style="border-top: 1px dashed var(--ds-color-border); margin-top: 16px; padding-top: 16px;"><div class="ds-flex ds-items-center ds-justify-between ds-mb-md"><div class="ds-text-small" style="font-weight: 700;">Персонаж</div><div class="ds-flex ds-items-center ds-gap-sm"><select class="ds-select stk-app-preset" style="width: auto; padding: 4px 24px 4px 8px; font-size: 12px;" onchange="applyStickerAppPreset(this)">${appOpts}</select><button class="ds-btn ds-btn--icon stk-edit-app-btn" onclick="toggleStickerCharEdit(this)" style="width: 28px; height: 28px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button></div></div><div class="stk-char-edit ds-hidden"><div class="ds-flex ds-gap-xs ds-mb-md"><div class="field-group ds-grow" style="margin-bottom: 0;"><label class="ds-text-micro" style="margin-bottom: 4px;">Роль</label><input type="text" class="ds-input stk-ov-role" placeholder="Из глобального" oninput="syncStickerAppPreset(this)"></div><div class="field-group ds-grow" style="margin-bottom: 0;"><label class="ds-text-micro" style="margin-bottom: 4px;">Одежда</label><input type="text" class="ds-input stk-ov-outfit" placeholder="Из глобального" oninput="syncStickerAppPreset(this)"></div></div><div class="field-group" style="margin-bottom: 0;"><label class="ds-text-micro" style="margin-bottom: 4px;">Аксессуары</label><input type="text" class="ds-input stk-ov-acc" placeholder="Из глобического (через запятую)" oninput="syncStickerAppPreset(this)"></div></div></div></div>`;
+      
+      container.appendChild(div); 
+      if (!presetId && !emotion) toggleAccordion(div.querySelector('.stk-header')); 
+      div.querySelector('.stk-source').value = source || availableSources[0];
+      updateStickerNumbers(); 
+      checkStickerModification(div.querySelector('.stk-body'));
+      updateGlobalAppLabels(); 
+    }
+
+    function toggleAccordion(header) { const body = header.nextElementSibling; body.classList.toggle('is-open'); header.querySelector('.stk-chevron').classList.toggle('rotated'); }
+    function toggleStickerCharEdit(btn) { const editBlock = btn.closest('.stk-body').querySelector('.stk-char-edit'); editBlock.classList.toggle('ds-hidden'); btn.classList.toggle('ds-text-accent'); checkStickerModification(btn.closest('.stk-body')); }
+    function toggleCustomPopover(btn) { const wrapper = btn.closest('.input-wrapper'); const pop = wrapper.querySelector('.popover-content'); document.querySelectorAll('.popover-content.is-open').forEach(p => { if(p !== pop) p.classList.remove('is-open'); }); pop.classList.toggle('is-open'); }
+    function toggleSavePopover(e) { e.stopPropagation(); const pop = document.getElementById('savePopover'); document.querySelectorAll('.popover-content.is-open').forEach(p => { if(p !== pop) p.classList.remove('is-open'); }); pop.classList.toggle('is-open'); }
+
+    function markAsCustom(input) { const body = input.closest('.stk-body'); const presetSelect = body.querySelector('.stk-preset'); if (presetSelect.value !== '') presetSelect.value = ''; checkStickerModification(body); }
+    function applyStickerPreset(select) { const body = select.closest('.stk-body'); const presetId = select.value; if (!presetId) return; const preset = stickerOptionsRaw.find(i => typeof i === 'object' && i.id === presetId); if (preset) { body.querySelector('.stk-emotion').value = preset.emotion; body.querySelector('.stk-text').value = preset.text || ''; body.querySelector('.stk-pose').value = preset.pose; updateStickerTitle(body.querySelector('.stk-emotion')); checkStickerModification(body); } }
+    function applyStickerAppPreset(select) { 
+      const body = select.closest('.stk-body'), val = select.value, editBlock = body.querySelector('.stk-char-edit'); 
+      body.querySelector('.stk-ov-role').placeholder = 'Из глобального'; body.querySelector('.stk-ov-outfit').placeholder = 'Из глобального'; body.querySelector('.stk-ov-acc').placeholder = 'Из глобического';
+      if (val === 'global') { editBlock.classList.add('ds-hidden'); body.querySelector('.stk-edit-app-btn').classList.remove('ds-text-accent'); body.querySelector('.stk-ov-role').value = ''; body.querySelector('.stk-ov-outfit').value = ''; body.querySelector('.stk-ov-acc').value = ''; body.querySelector('.stk-ov-role').placeholder = document.getElementById('charRole').value || 'Из глобального'; body.querySelector('.stk-ov-outfit').placeholder = document.getElementById('charOutfit').value || 'Из глобального'; body.querySelector('.stk-ov-acc').placeholder = document.getElementById('charAccessories').value || 'Из глобического'; } 
+      else { editBlock.classList.remove('ds-hidden'); body.querySelector('.stk-edit-app-btn').classList.add('ds-text-accent'); if (val === 'custom') { body.querySelector('.stk-ov-role').value = ''; body.querySelector('.stk-ov-outfit').value = ''; body.querySelector('.stk-ov-acc').value = ''; } else { const p = appearancePresets.find(a => a.id === val); if(p) { body.querySelector('.stk-ov-role').value = p.role; body.querySelector('.stk-ov-outfit').value = p.outfit; body.querySelector('.stk-ov-acc').value = p.accessories.join(', '); } } } checkStickerModification(body); 
+    }
+    function syncStickerAppPreset(input) { const body = input.closest('.stk-body'); const role = body.querySelector('.stk-ov-role').value, outfit = body.querySelector('.stk-ov-outfit').value, acc = body.querySelector('.stk-ov-acc').value; body.querySelector('.stk-app-preset').value = (appearancePresets.find(p => p.id !== 'custom' && p.outfit === outfit && p.role === role && p.accessories.join(', ') === acc) || {}).id || 'custom'; checkStickerModification(body); }
+    function updateStickerTitle(input) { const body = input.closest('.stk-body'), header = body.previousElementSibling, emotion = body.querySelector('.stk-emotion').value || 'Новый', text = body.querySelector('.stk-text').value; header.querySelector('.stk-title-emotion').textContent = emotion; header.querySelector('.stk-title-text').textContent = text ? `- ${text}` : ''; }
+    function updateStickerNumbers() { document.querySelectorAll('#stickersList .stk-accordion').forEach((item, index) => { item.querySelector('.stk-num').textContent = index + 1; item.querySelector('.stk-id').value = index + 1; }); stickerIdCounter = document.querySelectorAll('#stickersList .stk-accordion').length; }
+    function checkStickerModification(body) { const header = body.previousElementSibling, pencil = header.querySelector('.stk-pencil-badge'), presetId = body.querySelector('.stk-preset').value; if (!presetId) { pencil.style.display = 'inline-flex'; return; } const preset = stickerOptionsRaw.find(i => typeof i === 'object' && i.id === presetId); const ovFontVal = body.querySelector('.stk-ov-font-select').dataset.value; const isModified = body.querySelector('.stk-emotion').value !== preset.emotion || body.querySelector('.stk-text').value !== (preset.text || '') || body.querySelector('.stk-pose').value !== preset.pose || body.querySelector('.stk-ov-role').value || body.querySelector('.stk-ov-outfit').value || body.querySelector('.stk-ov-acc').value || ovFontVal || body.querySelector('.stk-ov-color').value; pencil.style.display = isModified ? 'inline-flex' : 'none'; }
+
+    function generateJSON() {
+      const sources = []; document.querySelectorAll('#sourcesList .list-item').forEach(item => sources.push({ id: item.querySelector('.src-id').value || 'unknown', role: item.querySelector('.src-role').value, description: item.querySelector('.src-desc').value }));
+      const preserve = []; document.querySelectorAll('#preserveList .preserve-val').forEach(input => { if(input.value.trim()) preserve.push(input.value.trim()); });
+      const rules = []; document.querySelectorAll('#rulesList .rule-val').forEach(input => { if(input.value.trim()) rules.push(input.value.trim()); });
+      const charAcc = document.getElementById('charAccessories').value.split(',').map(s => s.trim()).filter(Boolean);
+      const textFontValue = document.getElementById('textFont').dataset.value;
+      
+      const stickers = []; document.querySelectorAll('#stickersList .stk-accordion').forEach(accordion => {
+        const body = accordion.querySelector('.stk-body'); let stk = { id: parseInt(body.querySelector('.stk-id').value), source: body.querySelector('.stk-source').value || "main", emotion: body.querySelector('.stk-emotion').value, pose: body.querySelector('.stk-pose').value, text: body.querySelector('.stk-text').value.trim() === '' ? null : body.querySelector('.stk-text').value };
+        const ovRole = body.querySelector('.stk-ov-role').value, ovOutfit = body.querySelector('.stk-ov-outfit').value, ovAcc = body.querySelector('.stk-ov-acc').value;
+        if (ovRole || ovOutfit || ovAcc) { stk.appearance_override = {}; if (ovRole) stk.appearance_override.role = ovRole; if (ovOutfit) stk.appearance_override.outfit = ovOutfit; if (ovAcc) stk.appearance_override.accessories = ovAcc.split(',').map(s => s.trim()).filter(Boolean); }
+        const ovFont = body.querySelector('.stk-ov-font-select').dataset.value, ovColor = body.querySelector('.stk-ov-color').value;
+        if (ovFont || ovColor) { stk.text_override = {}; if (ovFont) stk.text_override.font_family = ovFont; if (ovColor) stk.text_override.color = ovColor; }
+        stickers.push(stk);
+      });
+      const json = { pack_name: document.getElementById('packNameInput').value || "Новый стикерпак", task: "generate_sticker_pack", version: "2.1", sources, export: { format: document.getElementById('outFormat').value, aspect_ratio: document.getElementById('outAspect').value }, background: { type: "solid", color: document.getElementById('bgColor').value, note: "Однородный сплошной цвет (chroma key)" }, sticker_style: { art_style: document.getElementById('styleArt').value, shading: document.getElementById('styleShading').value, proportions: document.getElementById('styleProportions').value, outline: { enabled: document.getElementById('outlineEnabled').checked, color: document.getElementById('outlineColor').value, thickness: parseInt(document.getElementById('outlineThickness').value) || 0 } }, text_style: { font_family: textFontValue, color: document.getElementById('textColor').value }, character: { preserve, appearance: { outfit: document.getElementById('charOutfit').value, role: document.getElementById('charRole').value, accessories: charAcc } }, stickers, rules };
+      const jsonStr = JSON.stringify(json, null, 2); const outputEl = document.getElementById('jsonOutput'); document.getElementById('jsonOutputContainer').style.display = 'block';
+      outputEl.innerHTML = jsonStr.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, match => { let cls = 'number'; if (/^"/.test(match)) { cls = /:$/.test(match) ? 'key' : 'string'; } return '<span class="' + cls + '">' + match + '</span>'; });
+      outputEl.classList.remove('ds-flash'); void outputEl.offsetWidth; outputEl.classList.add('ds-flash');
+    }
+    
+    function copyJson() { navigator.clipboard.writeText(document.getElementById('jsonOutput').textContent).then(() => showToast('JSON скопирован!')); }
+    function downloadJSON() { generateJSON(); const blob = new Blob([document.getElementById('jsonOutput').textContent], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (document.getElementById('packNameInput').value || 'sticker_pack') + '.json'; a.click(); document.getElementById('savePopover').classList.remove('is-open'); }
+
+    function autoSaveState() { 
+      const state = { inputs: {}, sources: [], preserve: [], stickers: [], rules: [], packName: document.getElementById('packNameInput').value, globalBlocks: { style: !document.getElementById('styleFields').classList.contains('ds-hidden'), char: !document.getElementById('charFields').classList.contains('ds-hidden'), rules: !document.getElementById('rulesFields').classList.contains('ds-hidden') } }; 
+      document.querySelectorAll('#stylePreset, #styleArt, #styleShading, #styleProportions, #outlineEnabled, #outlineColor, #outlineThickness, #charPreset, #charRole, #charOutfit, #charAccessories, #textColor, #outFormat, #outAspect, #bgColor').forEach(el => { state.inputs[el.id] = el.type === 'checkbox' ? el.checked : el.value; }); 
+      state.inputs.textFont = document.getElementById('textFont').dataset.value;
+      document.querySelectorAll('#sourcesList .list-item').forEach(item => state.sources.push({ id: item.querySelector('.src-id').value, role: item.querySelector('.src-role').value, desc: item.querySelector('.src-desc').value })); 
+      document.querySelectorAll('#preserveList .preserve-val').forEach(input => state.preserve.push(input.value)); 
+      document.querySelectorAll('#rulesList .rule-val').forEach(input => state.rules.push(input.value)); 
+      document.querySelectorAll('#stickersList .stk-accordion').forEach(accordion => { const body = accordion.querySelector('.stk-body'); state.stickers.push({ id: body.querySelector('.stk-id').value, preset: body.querySelector('.stk-preset').value, emotion: body.querySelector('.stk-emotion').value, text: body.querySelector('.stk-text').value, pose: body.querySelector('.stk-pose').value, source: body.querySelector('.stk-source').value, appPreset: body.querySelector('.stk-app-preset').value, ovRole: body.querySelector('.stk-ov-role').value, ovOutfit: body.querySelector('.stk-ov-outfit').value, ovAcc: body.querySelector('.stk-ov-acc').value, ovFont: body.querySelector('.stk-ov-font-select').dataset.value, ovColor: body.querySelector('.stk-ov-color').value, isOpen: body.classList.contains('is-open'), charEditOpen: !body.querySelector('.stk-char-edit').classList.contains('ds-hidden') }); }); 
+      localStorage.setItem('banana_current_state', JSON.stringify(state)); 
+    }
+
+    function loadState() { const data = localStorage.getItem('banana_current_state'); if (!data) { applyTemplate(parseJsonToState(DEFAULT_TEMPLATE)); return; } applyTemplate(JSON.parse(data)); }
+
+    function applyTemplate(state) { 
+      document.getElementById('packNameInput').value = state.packName || 'Новый стикерпак'; 
+      if (state.inputs) { for (const [id, value] of Object.entries(state.inputs)) { const el = document.getElementById(id); if (el) { if (el.type === 'checkbox') el.checked = value; else el.value = value; } } } 
+      if (state.inputs && state.inputs.textFont) setFontSelectValue(document.getElementById('textFont'), state.inputs.textFont);
+      
+      if (state.globalBlocks) { if(state.globalBlocks.style) document.getElementById('styleFields').classList.remove('ds-hidden'); if(state.globalBlocks.char) document.getElementById('charFields').classList.remove('ds-hidden'); if(state.globalBlocks.rules) document.getElementById('rulesFields').classList.remove('ds-hidden'); } 
+      toggleOutlineFields(); syncStylePreset(); syncCharPreset(); 
+      document.getElementById('sourcesList').innerHTML = ''; (state.sources || []).forEach(s => addSource(s.id, s.role, s.desc)); 
+      document.getElementById('preserveList').innerHTML = ''; (state.preserve || []).forEach(p => { if(p) addPreserve(p); }); 
+      document.getElementById('rulesList').innerHTML = ''; (state.rules || []).forEach(r => { if(r) addRule(r); }); 
+      document.getElementById('stickersList').innerHTML = ''; stickerIdCounter = 0; 
+      (state.stickers || []).forEach(s => { 
+        stickerIdCounter = Math.max(stickerIdCounter, parseInt(s.id)); addSticker(s.id, s.preset, s.emotion, s.pose, s.text, s.source); 
+        const lastBody = document.querySelector('#stickersList .stk-accordion:last-child .stk-body'); 
+        lastBody.querySelector('.stk-app-preset').value = s.appPreset; lastBody.querySelector('.stk-ov-role').value = s.ovRole || ''; lastBody.querySelector('.stk-ov-outfit').value = s.ovOutfit || ''; lastBody.querySelector('.stk-ov-acc').value = s.ovAcc || ''; 
+        setFontSelectValue(lastBody.querySelector('.stk-ov-font-select'), s.ovFont || '');
+        lastBody.querySelector('.stk-ov-color').value = s.ovColor || ''; 
+        if (s.ovRole || s.ovOutfit || s.ovAcc || (s.appPreset && s.appPreset !== 'global')) { lastBody.querySelector('.stk-char-edit').classList.remove('ds-hidden'); lastBody.querySelector('.stk-edit-app-btn').classList.add('ds-text-accent'); } 
+        if (s.isOpen) { lastBody.classList.add('is-open'); lastBody.previousElementSibling.querySelector('.stk-chevron').classList.add('rotated'); } 
+        if (s.charEditOpen) { lastBody.querySelector('.stk-char-edit').classList.remove('ds-hidden'); lastBody.querySelector('.stk-edit-app-btn').classList.add('ds-text-accent'); } 
+        checkStickerModification(lastBody); 
+      }); 
+      updateGlobalAppLabels(); setDirty(false); 
+    }
+
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('is-open'); document.getElementById('sidebarOverlay').classList.toggle('is-open'); }
+    function loadPacksList() { const packs = JSON.parse(localStorage.getItem('banana_packs') || '{}'); const list = document.getElementById('sidebarList'); list.innerHTML = ''; for (const key in packs) { const li = document.createElement('li'); li.className = 'sidebar-item' + (key === currentPackId ? ' is-active' : ''); li.innerHTML = `<span class="ds-grow" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="loadPack('${key}')">${key}</span><button class="remove-btn" style="width:20px;height:20px" onclick="event.stopPropagation(); deletePack('${key}')">${ICO_TRASH}</button>`; list.appendChild(li); } }
+    function loadPack(name) { currentPackId = name; localStorage.setItem('banana_current_state', localStorage.getItem('banana_packs_' + name)); toggleSidebar(); location.reload(); }
+    
+    function savePack() {
+      autoSaveState(); let name = currentPackId || document.getElementById('packNameInput').value.trim() || 'Новый стикерпак'; const packs = JSON.parse(localStorage.getItem('banana_packs') || '{}');
+      if (!currentPackId) { name = prompt("Сохранить как:", name); if (!name) return; }
+      if (packs[name] && name !== currentPackId) { let newName = prompt(`Стикерпак "${name}" уже существует. Введите новое имя или оставьте то же для перезаписи:`, name); if (!newName) return; name = newName; }
+      currentPackId = name; document.getElementById('packNameInput').value = name; packs[name] = true; localStorage.setItem('banana_packs', JSON.stringify(packs)); localStorage.setItem('banana_packs_' + name, localStorage.getItem('banana_current_state')); loadPacksList(); setDirty(false); document.getElementById('savePopover').classList.remove('is-open'); showToast('Пак сохранен!');
+    }
+
+    function savePackAs() {
+      autoSaveState(); let name = prompt("Сохранить как:", document.getElementById('packNameInput').value.trim() || 'Новый стикерпак'); if (!name) return; const packs = JSON.parse(localStorage.getItem('banana_packs') || '{}');
+      if (packs[name]) { let newName = prompt(`Стикерпак "${name}" уже существует. Введите новое имя или оставьте то же для перезаписи:`, name); if (!newName) return; name = newName; }
+      currentPackId = name; document.getElementById('packNameInput').value = name; packs[name] = true; localStorage.setItem('banana_packs', JSON.stringify(packs)); localStorage.setItem('banana_packs_' + name, localStorage.getItem('banana_current_state')); loadPacksList(); setDirty(false); document.getElementById('savePopover').classList.remove('is-open'); showToast('Пак сохранен как ' + name);
+    }
+
+    function deletePack(name) { if (!confirm('Удалить стикерпак "' + name + '"?')) return; const packs = JSON.parse(localStorage.getItem('banana_packs') || '{}'); delete packs[name]; localStorage.setItem('banana_packs', JSON.stringify(packs)); localStorage.removeItem('banana_packs_' + name); if (currentPackId === name) { currentPackId = ''; localStorage.removeItem('banana_current_state'); location.reload(); } else { loadPacksList(); } }
+    function handleFileUpload(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = function(e) { try { const json = JSON.parse(e.target.result); const name = json.pack_name || file.name.replace('.json', ''); if (!confirm(`Загрузить стикерпак "${name}"? Текущие данные будут заменены.`)) return; const state = parseJsonToState(json); state.packName = name; localStorage.setItem('banana_current_state', JSON.stringify(state)); currentPackId = ''; localStorage.setItem('banana_packs_' + name, JSON.stringify(state)); const packs = JSON.parse(localStorage.getItem('banana_packs') || '{}'); packs[name] = true; localStorage.setItem('banana_packs', JSON.stringify(packs)); location.reload(); } catch (err) { alert("Ошибка чтения JSON файла: " + err.message); } }; reader.readAsText(file); event.target.value = ''; }
+
+    function createNewPack() { 
+      if (isDirty && confirm("Есть несохраненные изменения. Сохранить текущий пак перед созданием нового?")) savePack(); 
+      currentPackId = ''; const baseName = "Новый стикерпак", packs = JSON.parse(localStorage.getItem('banana_packs') || '{}'); let newName = baseName, counter = 2; while (packs[newName]) { newName = `${baseName} ${counter}`; counter++; }
+      const defaultState = parseJsonToState(DEFAULT_TEMPLATE); defaultState.packName = newName; localStorage.setItem('banana_current_state', JSON.stringify(defaultState)); toggleSidebar(); location.reload(); 
+    }
+
+    function showToast(msg = 'Скопировано!') { const toast = document.getElementById("toast"); toast.textContent = msg; toast.classList.add("is-open"); setTimeout(() => toast.classList.remove("is-open"), 2000); }
+
+    init();
+  </script>
+  <script type="module">
+    // Регистрация service worker и установка PWA — общий модуль каталога.
+    import { registerServiceWorker, createInstallController, showToast } from '../../shared/pwa.js';
+    registerServiceWorker({ onUpdate: () => showToast('Обновление готово — перезагрузите страницу') });
+    createInstallController(document.getElementById('install-btn'));
+  </script>
+</body>
+</html>

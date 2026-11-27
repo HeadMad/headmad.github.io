@@ -1,0 +1,14 @@
+{
+  "slug": "calculator",
+  "name": "Калькулятор",
+  "short_name": "Калькулятор",
+  "description": "Калькулятор с магией: вычисления, история и необычные функции. Работает офлайн, все данные — в браузере.",
+  "category": "Инструменты",
+  "tags": ["калькулятор", "математика", "офлайн"],
+  "icon": "apps/calculator/icons/icon-192.png",
+  "theme_color": "#000000",
+  "background_color": "#000000",
+  "version": "1.0.0",
+  "author": "HeadMad",
+  "pwa": true
+}

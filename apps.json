@@ -1,7 +1,46 @@
 {
   "generated": "2026-11-27",
-  "count": 3,
+  "count": 8,
   "apps": [
+    {
+      "slug": "calculator",
+      "name": "Калькулятор",
+      "short_name": "Калькулятор",
+      "description": "Калькулятор с магией: вычисления, история и необычные функции. Работает офлайн, все данные — в браузере.",
+      "category": "Инструменты",
+      "tags": [
+        "калькулятор",
+        "математика",
+        "офлайн"
+      ],
+      "icon": "apps/calculator/icons/icon-192.png",
+      "theme_color": "#000000",
+      "background_color": "#000000",
+      "version": "1.0.0",
+      "author": "HeadMad",
+      "pwa": true,
+      "updated": "2026-11-27"
+    },
+    {
+      "slug": "anything-to-pdf",
+      "name": "Anything To PDF",
+      "short_name": "To PDF",
+      "description": "Превращает изображения, текст, код, HTML и JSON в PDF прямо в браузере. Файлы не покидают устройство; работает офлайн.",
+      "category": "Документы",
+      "tags": [
+        "pdf",
+        "конвертер",
+        "изображения",
+        "офлайн"
+      ],
+      "icon": "apps/anything-to-pdf/icons/icon-192.png",
+      "theme_color": "#f4f4f4",
+      "background_color": "#f4f4f4",
+      "version": "1.0.0",
+      "author": "HeadMad",
+      "pwa": true,
+      "updated": "2026-11-27"
+    },
     {
       "slug": "focus-timer",
       "name": "Focus Timer",
@@ -23,6 +62,47 @@
       "updated": "2026-11-27"
     },
     {
+      "slug": "fonts",
+      "name": "Fonts — просмотрщик шрифтов",
+      "short_name": "Fonts",
+      "description": "Просмотр и сравнение своих шрифтов: положите файлы в папку fonts и опишите их в fonts.json. Все шрифты лежат рядом с приложением и работают офлайн.",
+      "category": "Дизайн",
+      "tags": [
+        "шрифты",
+        "типографика",
+        "просмотр",
+        "офлайн"
+      ],
+      "icon": "apps/fonts/icons/icon-192.png",
+      "theme_color": "#0a0c18",
+      "background_color": "#0a0c18",
+      "version": "1.0.0",
+      "author": "HeadMad",
+      "pwa": true,
+      "updated": "2026-11-27"
+    },
+    {
+      "slug": "stickerpack-json",
+      "name": "Nano Banana Constructor",
+      "short_name": "Nano Banana",
+      "description": "Конструктор стикерпаков: собирает JSON-описание стикеров с текстом, стилями и шрифтами. Шрифты лежат в приложении, работает офлайн.",
+      "category": "Дизайн",
+      "tags": [
+        "стикеры",
+        "json",
+        "конструктор",
+        "шрифты",
+        "офлайн"
+      ],
+      "icon": "apps/stickerpack-json/icons/icon-192.png",
+      "theme_color": "#0e0f13",
+      "background_color": "#0e0f13",
+      "version": "1.0.0",
+      "author": "HeadMad",
+      "pwa": true,
+      "updated": "2026-11-27"
+    },
+    {
       "slug": "pattern-studio",
       "name": "Pattern Studio",
       "short_name": "Pattern",
@@ -38,6 +118,28 @@
       "icon": "apps/pattern-studio/icons/icon-192.png",
       "theme_color": "#1a1a1a",
       "background_color": "#1a1a1a",
+      "version": "1.0.0",
+      "author": "HeadMad",
+      "pwa": true,
+      "updated": "2026-11-27"
+    },
+    {
+      "slug": "px-converter",
+      "name": "PX Converter",
+      "short_name": "PX",
+      "description": "Конвертер единиц px ↔ rem ↔ em ↔ pt и других для вёрстки. Считает прямо в браузере и работает офлайн.",
+      "category": "Разработка",
+      "tags": [
+        "px",
+        "rem",
+        "em",
+        "верстка",
+        "css",
+        "офлайн"
+      ],
+      "icon": "apps/px-converter/icons/icon-192.png",
+      "theme_color": "#0e0f13",
+      "background_color": "#0e0f13",
       "version": "1.0.0",
       "author": "HeadMad",
       "pwa": true,

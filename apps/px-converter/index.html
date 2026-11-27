@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PX Конвертер</title>
+    <link rel="stylesheet" href="../../shared/fonts/fonts.css">
+    <link rel="stylesheet" href="./vendor/fontawesome/css/all.min.css">
+    <style>
+        :root {
+            --bg: #0e0f13; --bg2: #16171d; --card: #1c1d25; --card-hover: #22232d;
+            --border: #2a2b36; --fg: #e8e6e1; --muted: #8a8892;
+            --accent: #e5a93a; --accent-dim: rgba(229, 169, 58, 0.12);
+            --teal: #3abbe5; --teal-dim: rgba(58, 187, 229, 0.12);
+            --rose: #e55a7a; --radius: 14px; --radius-sm: 8px;
+        }
+        body.light {
+            --bg: #f0f1f5; --bg2: #ffffff; --card: #ffffff; --card-hover: #f8f8f8;
+            --border: #dcdfe3; --fg: #1a1a1a; --muted: #6b7280;
+            --accent-dim: rgba(229, 169, 58, 0.15); --teal-dim: rgba(58, 187, 229, 0.15);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; overflow: hidden; }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--fg); transition: background 0.3s, color 0.3s; }
+        
+        .app-container { display: flex; flex-direction: column; height: 100%; max-width: 600px; margin: 0 auto; padding: 20px 16px; }
+
+        /* Шапка */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-shrink: 0; }
+        .logo { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .logo span { color: var(--accent); }
+        
+        .icon-btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--bg2); border: 1px solid var(--border); color: var(--muted); cursor: pointer; transition: all 0.2s; font-size: 14px; }
+        .icon-btn:hover { color: var(--fg); border-color: var(--accent); background: var(--accent-dim); }
+        .icon-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+
+        /* Карточка */
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; flex-shrink: 0; }
+        
+        /* Строки управления */
+        .control-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+        .control-left, .control-right { display: flex; align-items: center; gap: 10px; }
+        
+        .label { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+        .label-sm { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+        
+        .input-wrap { position: relative; display: flex; align-items: center; }
+        /* Статичная ширина 90px и выравнивание по центру */
+        .compact-input { width: 90px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--fg); font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600; padding: 8px 12px; outline: none; transition: all 0.2s; text-align: center; }
+        .compact-input:focus { border-color: var(--accent); }
+        .compact-input.readonly-output { background: var(--card); color: var(--accent); border-color: transparent; pointer-events: none; font-weight: 700; }
+        
+        .input-icon-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); cursor: pointer; font-size: 10px; padding: 4px; transition: color 0.2s; }
+        .input-icon-btn:hover { color: var(--accent); }
+
+        /* Mini Popover */
+        .mini-popover { position: absolute; top: calc(100% + 6px); left: 0; min-width: 160px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); z-index: 50; box-shadow: 0 8px 24px rgba(0,0,0,0.3); display: none; overflow: hidden; }
+        .mini-popover.show { display: block; animation: popIn 0.15s ease-out; }
+        .mini-popover-item { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--fg); padding: 10px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer; transition: background 0.15s, color 0.15s; }
+        .mini-popover-item:hover { background: var(--accent-dim); color: var(--accent); }
+        .mini-popover-item:disabled { opacity: 0.4; cursor: not-allowed; background: transparent; color: var(--muted); }
+        .mini-popover-right { left: auto; right: 0; }
+
+        /* Toggle */
+        .toggle-group { display: flex; align-items: center; gap: 8px; }
+        .switch { position: relative; display: inline-block; width: 36px; height: 20px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; inset: 0; background-color: var(--border); transition: .2s; border-radius: 20px; }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: var(--muted); transition: .2s; border-radius: 50%; }
+        .switch input:checked + .slider { background-color: var(--accent-dim); }
+        .switch input:checked + .slider:before { transform: translateX(16px); background-color: var(--accent); }
+        .switch:disabled { opacity: 0.4; pointer-events: none; }
+
+        /* Конвертер */
+        .converter-box { display: flex; gap: 10px; align-items: center; position: relative; }
+        .unit-group { flex: 1; display: flex; flex-direction: column; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: visible; transition: border-color 0.2s, box-shadow 0.2s; position: relative; }
+        .unit-group:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim); }
+        .unit-group--b:focus-within { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal-dim); }
+        
+        .unit-top { display: flex; border-bottom: 1px solid var(--border); align-items: center; background: var(--bg2); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+        .unit-select { background: transparent; border: none; color: var(--muted); font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 600; padding: 6px 24px 6px 10px; outline: none; cursor: pointer; flex: 1; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='%238a8892' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 5h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 6px center; transition: color 0.2s; }
+        .unit-select:disabled { opacity: 0.4; cursor: not-allowed; }
+        .unit-select option:disabled { color: var(--muted); background: var(--bg2); }
+        
+        .unit-body { display: flex; align-items: center; min-height: 50px; position: relative; }
+        
+        /* Выравнивание по центру для основных инпутов */
+        .single-input { width: 100%; background: transparent; border: none; color: var(--fg); font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600; padding: 8px 40px; outline: none; text-align: center; }
+        .single-input:read-only { opacity: 0.7; cursor: default; }
+        
+        .dim-inputs { display: flex; width: 100%; align-items: center; padding: 0 4px; position: relative; }
+        .dim-input { width: 38%; background: transparent; border: none; color: var(--fg); font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600; padding: 8px 4px; outline: none; text-align: center; transition: background 0.2s; }
+        .dim-input:read-only { opacity: 0.7; cursor: pointer; }
+        .dim-input.flash { background: var(--accent-dim); }
+        .dim-sep { color: var(--muted); font-size: 16px; width: 8%; text-align: center; pointer-events: none; }
+        
+        .dim-preset-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 10px; padding: 4px 8px; transition: color 0.2s; }
+        .dim-preset-btn:hover { color: var(--accent); }
+
+        .dim-popover-wrap { position: absolute; right: 0; top: 0; bottom: 0; width: 24px; display: flex; align-items: center; justify-content: center; }
+
+        .copy-icon { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); cursor: pointer; opacity: 0; transition: opacity 0.2s, color 0.2s; font-size: 14px; background: none; border: none; padding: 4px; }
+        .unit-group--b:hover .copy-icon { opacity: 1; }
+        .copy-icon:hover { color: var(--teal); }
+
+        .swap-btn { width: 36px; height: 36px; background: var(--card); border: 1px solid var(--border); border-radius: 50%; color: var(--muted); font-size: 12px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .swap-btn:hover:not(:disabled) { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); transform: rotate(180deg); }
+        .swap-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+
+        /* Результаты диагонали */
+        .diag-result { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 13px; transition: all 0.3s; overflow: hidden; max-height: 60px; margin-top: 16px; }
+        .diag-result.hidden { opacity: 0; max-height: 0; padding: 0 14px; margin-top: 0; border-color: transparent; }
+        .diag-label { color: var(--muted); font-weight: 500; }
+        .diag-val { font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: var(--rose); }
+        .diag-val span { color: var(--muted); font-weight: 400; font-size: 11px; margin-left: 2px; }
+        .diag-sep { width: 1px; height: 14px; background: var(--border); }
+
+        /* Секция сохраненных пресетов */
+        .presets-section { flex-grow: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 16px; }
+        .presets-header { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .presets-header-actions { display: flex; gap: 8px; }
+        .presets-list { flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; transition: max-height 0.3s ease, opacity 0.3s; }
+        .presets-list.collapsed { max-height: 0 !important; opacity: 0; overflow: hidden; }
+        .presets-list::-webkit-scrollbar { width: 4px; }
+        .presets-list::-webkit-scrollbar-track { background: transparent; }
+        .presets-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        
+        .preset-item { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; transition: border-color 0.2s; cursor: pointer; flex-shrink: 0; }
+        .preset-item:hover { border-color: var(--accent); }
+        .preset-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .preset-name { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .preset-desc { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .preset-actions { display: flex; gap: 8px; flex-shrink: 0; margin-left: 12px; }
+        .preset-act-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; transition: color 0.2s; padding: 4px; }
+        .preset-act-btn.load:hover { color: var(--teal); }
+        .preset-act-btn.del:hover { color: var(--rose); }
+        
+        .empty-state { text-align: center; color: var(--muted); font-size: 13px; padding: 30px 0; opacity: 0.6; }
+
+        /* Модалка */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; display: none; align-items: center; justify-content: center; }
+        .modal-overlay.show { display: flex; }
+        .modal { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; width: 300px; box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+        .modal h3 { font-family: 'Space Grotesk', sans-serif; font-size: 18px; margin-bottom: 16px; }
+        .modal-input { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--fg); padding: 10px 12px; font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; margin-bottom: 16px; }
+        .modal-input:focus { border-color: var(--accent); }
+        .modal-btns { display: flex; gap: 10px; }
+        .btn-ghost { flex: 1; padding: 8px; background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; color: var(--fg); font-family: 'DM Sans', sans-serif; font-weight: 500; cursor: pointer; }
+        .btn-accent { flex: 1; padding: 8px; background: var(--accent); border: none; border-radius: 6px; color: #000; font-family: 'DM Sans', sans-serif; font-weight: 600; cursor: pointer; }
+
+        /* Тост */
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--card); border: 1px solid var(--border); color: var(--fg); padding: 10px 22px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; z-index: 300; opacity: 0; transition: transform 0.35s cubic-bezier(0.22,1,0.36,1), opacity 0.35s; pointer-events: none; display: flex; align-items: center; gap: 8px; font-family: 'DM Sans', sans-serif; }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .toast i { color: var(--accent); }
+
+        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        @keyframes popIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+  <meta name="theme-color" content="#0e0f13" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="px" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+</head>
+<body>
+
+<!-- Модалка сохранения пресета -->
+<div class="modal-overlay" id="saveModal">
+    <div class="modal">
+        <h3>Сохранить пресет</h3>
+        <input type="text" class="modal-input" id="presetNameInput" placeholder="Название (например: Мой монитор)">
+        <div class="modal-btns">
+            <button class="btn-ghost" onclick="closeSaveModal()">Отмена</button>
+            <button class="btn-accent" onclick="confirmSavePreset()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<div class="app-container">
+    <!-- Шапка -->
+    <div class="top-bar">
+        <div class="logo">PX <span>Converter</span></div>
+        <button class="icon-btn" id="themeBtn" title="Переключить тему"><i class="fa-solid fa-moon"></i></button>
+    </div>
+
+    <!-- Основная карточка -->
+    <div class="card">
+        <!-- Строка 1: PPI, Обратная конвертация, Размеры -->
+        <div class="control-row">
+            <div class="control-left">
+                <span class="label">PPI</span>
+                <div class="input-wrap" id="ppiWrap">
+                    <input type="number" class="compact-input" id="ppiInput" value="96" min="1">
+                    <button class="input-icon-btn" id="ppiPresetsBtn"><i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="mini-popover" id="ppiPresetsPopover"></div>
+                </div>
+                <button class="icon-btn" id="reverseBtn" title="Обратная конвертация (Расчёт PPI)"><i class="fa-solid fa-calculator"></i></button>
+            </div>
+
+            <div class="control-right">
+                <div class="toggle-group">
+                    <span class="label-sm">Размеры</span>
+                    <label class="switch">
+                        <input type="checkbox" id="dimsCheck">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Строка 2: Конвертер -->
+        <div class="converter-box">
+            <!-- Группа А (Из) -->
+            <div class="unit-group unit-group--a">
+                <div class="unit-top">
+                    <select class="unit-select" id="unitA">
+                        <option value="px" selected>px</option>
+                        <option value="in">in</option>
+                        <option value="cm">cm</option>
+                        <option value="mm">mm</option>
+                    </select>
+                </div>
+                <div class="unit-body">
+                    <input type="number" class="single-input" id="valA" value="1920" placeholder="0">
+                    <div class="dim-inputs" id="dimA" style="display:none;">
+                        <input type="number" class="dim-input" id="wA" value="1920" placeholder="Ш">
+                        <span class="dim-sep">x</span>
+                        <input type="number" class="dim-input" id="hA" value="1080" placeholder="В">
+                        <div class="dim-popover-wrap">
+                            <button class="dim-preset-btn" id="dimPresetsBtn"><i class="fa-solid fa-chevron-down"></i></button>
+                            <div class="mini-popover mini-popover-right" id="dimPresetsPopover"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="swap-btn" id="swapBtn" title="Поменять местами"><i class="fa-solid fa-right-left"></i></button>
+
+            <!-- Группа B (В) -->
+            <div class="unit-group unit-group--b">
+                <div class="unit-top">
+                    <select class="unit-select" id="unitB">
+                        <option value="px">px</option>
+                        <option value="in">in</option>
+                        <option value="cm" selected>cm</option>
+                        <option value="mm">mm</option>
+                    </select>
+                </div>
+                <div class="unit-body">
+                    <input type="number" class="single-input" id="valB" placeholder="0">
+                    <div class="dim-inputs" id="dimB" style="display:none;">
+                        <input type="number" class="dim-input" id="wB" placeholder="Ш">
+                        <span class="dim-sep">x</span>
+                        <input type="number" class="dim-input" id="hB" placeholder="В">
+                    </div>
+                    <button class="copy-icon" id="copyBtn" title="Копировать значение"><i class="fa-regular fa-copy"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Диагональ -->
+        <div class="diag-result hidden" id="diagBox">
+            <span class="diag-label">Диагональ:</span>
+            <span class="diag-val" id="diagPx">0 <span>px</span></span>
+            <div class="diag-sep"></div>
+            <span class="diag-val" id="diagPhys">0 <span>cm</span></span>
+        </div>
+    </div>
+
+    <!-- Секция сохраненных пресетов -->
+    <div class="presets-section">
+        <div class="presets-header">
+            <span>Сохраненные пресеты</span>
+            <div class="presets-header-actions">
+                <button class="icon-btn" onclick="openSaveModal()" title="Сохранить текущий пресет" style="width: 30px; height: 30px; font-size: 12px;"><i class="fa-solid fa-plus"></i></button>
+                <button class="icon-btn" id="collapsePresetsBtn" title="Свернуть/Развернуть" style="width: 30px; height: 30px; font-size: 12px;"><i class="fa-solid fa-chevron-down"></i></button>
+            </div>
+        </div>
+        <div class="presets-list" id="savedPresetsList">
+            <div class="empty-state">Нет сохраненных пресетов</div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"><i class="fa-solid fa-check"></i> <span id="toastText"></span></div>
+
+<script>
+    // === Данные ===
+    const ppiList = [
+        { name: 'Стандарт', ppi: 96 },
+        { name: 'Mac Retina', ppi: 227 },
+        { name: '4K 27"', ppi: 163 },
+        { name: 'Print 300 DPI', ppi: 300 },
+        { name: 'iPhone 15', ppi: 460 },
+        { name: 'Galaxy S24', ppi: 425 },
+        { name: 'iPad Pro', ppi: 264 }
+    ];
+
+    const dimsList = [
+        { name: 'Full HD', w: 1920, h: 1080, unit: 'px' },
+        { name: '4K UHD', w: 3840, h: 2160, unit: 'px' },
+        { name: '2K QHD', w: 2560, h: 1440, unit: 'px' },
+        { name: 'A4', w: 210, h: 297, unit: 'mm' },
+        { name: 'A3', w: 297, h: 420, unit: 'mm' },
+        { name: 'Letter', w: 8.5, h: 11, unit: 'in' }
+    ];
+
+    // === DOM Элементы ===
+    const dom = {
+        themeBtn: document.getElementById('themeBtn'),
+        ppi: document.getElementById('ppiInput'),
+        ppiPresetsBtn: document.getElementById('ppiPresetsBtn'),
+        ppiPresetsPopover: document.getElementById('ppiPresetsPopover'),
+        dimPresetsBtn: document.getElementById('dimPresetsBtn'),
+        dimPresetsPopover: document.getElementById('dimPresetsPopover'),
+        savedPresetsList: document.getElementById('savedPresetsList'),
+        collapsePresetsBtn: document.getElementById('collapsePresetsBtn'),
+        unitA: document.getElementById('unitA'), unitB: document.getElementById('unitB'),
+        valA: document.getElementById('valA'), valB: document.getElementById('valB'),
+        wA: document.getElementById('wA'), hA: document.getElementById('hA'),
+        wB: document.getElementById('wB'), hB: document.getElementById('hB'),
+        singleA: document.getElementById('valA'), singleB: document.getElementById('valB'),
+        dimA: document.getElementById('dimA'), dimB: document.getElementById('dimB'),
+        reverseBtn: document.getElementById('reverseBtn'),
+        dimsCheck: document.getElementById('dimsCheck'),
+        swapBtn: document.getElementById('swapBtn'),
+        diagBox: document.getElementById('diagBox'),
+        diagPx: document.getElementById('diagPx'), diagPhys: document.getElementById('diagPhys'),
+        copyBtn: document.getElementById('copyBtn'),
+        toast: document.getElementById('toast'), toastText: document.getElementById('toastText'),
+        saveModal: document.getElementById('saveModal'), presetNameInput: document.getElementById('presetNameInput')
+    };
+
+    let isReverseMode = false;
+
+    // === Утилиты ===
+    function fmt(val) {
+        const d = 2; 
+        if (val === 0) return '0';
+        if (Math.abs(val) >= 10000) return val.toLocaleString('ru-RU', { maximumFractionDigits: d });
+        return parseFloat(val.toFixed(d)).toString();
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+        dom.toastText.textContent = msg;
+        dom.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => dom.toast.classList.remove('show'), 2000);
+    }
+
+    // Синхронизация выпадающих списков (запрет выбора одинаковых единиц)
+    function syncUnitDropdowns() {
+        const uA = dom.unitA.value;
+        const uB = dom.unitB.value;
+
+        // Обновляем доступные опции для B
+        Array.from(dom.unitB.options).forEach(opt => {
+            if (isReverseMode && opt.value === 'px') {
+                opt.disabled = true;
+            } else {
+                opt.disabled = opt.value === uA; // Запрещаем выбирать то же, что и в A
+            }
+        });
+
+        // Обновляем доступные опции для A (если не в обратном режиме)
+        if (!isReverseMode) {
+            Array.from(dom.unitA.options).forEach(opt => {
+                opt.disabled = opt.value === uB; // Запрещаем выбирать то же, что и в B
+            });
+        } else {
+            Array.from(dom.unitA.options).forEach(opt => opt.disabled = true); // Заблокировано в обратном
+        }
+    }
+
+    // === Инициализация встроенных поповеров ===
+    function renderMiniPopovers() {
+        dom.ppiPresetsPopover.innerHTML = '';
+        ppiList.forEach(p => {
+            const btn = document.createElement('button');
+            btn.className = 'mini-popover-item';
+            btn.textContent = `${p.name} (${p.ppi})`;
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                dom.ppi.value = p.ppi;
+                dom.ppiPresetsPopover.classList.remove('show');
+                calculate();
+            };
+            dom.ppiPresetsPopover.appendChild(btn);
+        });
+
+        dom.dimPresetsPopover.innerHTML = '';
+        dimsList.forEach(d => {
+            const btn = document.createElement('button');
+            btn.className = 'mini-popover-item';
+            btn.textContent = `${d.name} (${d.w}x${d.h})`;
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                if (isReverseMode && d.unit !== 'px') {
+                    setReverseMode(false);
+                }
+                dom.unitA.value = d.unit;
+                dom.wA.value = d.w; dom.hA.value = d.h;
+                dom.dimPresetsPopover.classList.remove('show');
+                calculate();
+            };
+            dom.dimPresetsPopover.appendChild(btn);
+        });
+    }
+
+    // === Список сохраненных пресетов ===
+    function renderSavedPresets() {
+        const presets = JSON.parse(localStorage.getItem('px_conv_presets') || '[]');
+        dom.savedPresetsList.innerHTML = '';
+
+        if (presets.length === 0) {
+            dom.savedPresetsList.innerHTML = '<div class="empty-state">Нет сохраненных пресетов</div>';
+            return;
+        }
+
+        presets.forEach((p, index) => {
+            const item = document.createElement('div');
+            item.className = 'preset-item';
+            
+            const info = document.createElement('div');
+            info.className = 'preset-info';
+            
+            const name = document.createElement('div');
+            name.className = 'preset-name';
+            name.textContent = p.name;
+            
+            const desc = document.createElement('div');
+            desc.className = 'preset-desc';
+            const s = p.state;
+            let descText = `PPI: ${s.ppi}`;
+            if (s.isDims) descText += ` | ${s.wA}x${s.hA} ${s.unitA} → ${s.unitB}`;
+            else descText += ` | ${s.valA} ${s.unitA} → ${s.unitB}`;
+            if (s.isReverse) descText += ' (Обр.)';
+            desc.textContent = descText;
+            
+            info.appendChild(name);
+            info.appendChild(desc);
+
+            const actions = document.createElement('div');
+            actions.className = 'preset-actions';
+
+            const loadBtn = document.createElement('button');
+            loadBtn.className = 'preset-act-btn load';
+            loadBtn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i>';
+            loadBtn.title = 'Загрузить';
+            loadBtn.onclick = (e) => { e.stopPropagation(); loadCustomPreset(index); };
+
+            const delBtn = document.createElement('button');
+            delBtn.className = 'preset-act-btn del';
+            delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+            delBtn.title = 'Удалить';
+            delBtn.onclick = (e) => { e.stopPropagation(); deleteCustomPreset(index); };
+
+            actions.appendChild(loadBtn);
+            actions.appendChild(delBtn);
+
+            item.appendChild(info);
+            item.appendChild(actions);
+            
+            item.onclick = () => loadCustomPreset(index);
+            dom.savedPresetsList.appendChild(item);
+        });
+    }
+
+    function deleteCustomPreset(index) {
+        const presets = JSON.parse(localStorage.getItem('px_conv_presets') || '[]');
+        const name = presets[index]?.name || '';
+        presets.splice(index, 1);
+        localStorage.setItem('px_conv_presets', JSON.stringify(presets));
+        renderSavedPresets();
+        showToast(`Пресет "${name}" удален`);
+    }
+
+    function loadCustomPreset(index) {
+        const presets = JSON.parse(localStorage.getItem('px_conv_presets') || '[]');
+        if (presets[index]) {
+            const s = presets[index].state;
+            dom.ppi.value = s.ppi; 
+            dom.unitA.value = s.unitA; dom.unitB.value = s.unitB;
+            dom.valA.value = s.valA; dom.valB.value = s.valB;
+            dom.wA.value = s.wA; dom.hA.value = s.hA; dom.wB.value = s.wB; dom.hB.value = s.hB;
+            
+            setReverseMode(s.isReverse || false);
+            dom.dimsCheck.checked = s.isDims || false;
+
+            updateUI();
+            calculate();
+            showToast(`Пресет "${presets[index].name}" загружен`);
+        }
+    }
+
+    // === Логика интерфейса ===
+    function setReverseMode(state) {
+        isReverseMode = state;
+        dom.reverseBtn.classList.toggle('active', isReverseMode);
+        
+        if (isReverseMode && dom.dimsCheck.checked) {
+            dom.dimsCheck.checked = false;
+        }
+        dom.dimsCheck.disabled = isReverseMode;
+    }
+
+    function updateUI() {
+        const isDims = dom.dimsCheck.checked;
+
+        dom.singleA.style.display = isDims ? 'none' : 'block';
+        dom.dimA.style.display = isDims ? 'flex' : 'none';
+        dom.singleB.style.display = isDims ? 'none' : 'block';
+        dom.dimB.style.display = isDims ? 'flex' : 'none';
+        dom.diagBox.classList.toggle('hidden', !isDims);
+
+        if (isReverseMode) {
+            dom.unitA.value = 'px'; dom.unitA.disabled = true;
+            if (dom.unitB.value === 'px') dom.unitB.value = 'cm';
+            
+            dom.valB.readOnly = false;
+            dom.wB.readOnly = false; dom.hB.readOnly = false;
+            
+            dom.ppi.classList.add('readonly-output');
+            dom.ppi.readOnly = true;
+            dom.ppiPresetsBtn.style.display = 'none';
+        } else {
+            dom.unitA.disabled = false;
+            
+            dom.valB.readOnly = true;
+            dom.wB.readOnly = true; dom.hB.readOnly = true;
+            
+            dom.ppi.classList.remove('readonly-output');
+            dom.ppi.readOnly = false;
+            dom.ppiPresetsBtn.style.display = 'block';
+        }
+        
+        syncUnitDropdowns();
+    }
+
+    // === Математика ===
+    function getInchFactor(unit) {
+        if (unit === 'mm') return 1 / 25.4;
+        if (unit === 'cm') return 1 / 2.54;
+        return 1; // in
+    }
+
+    function calculate() {
+        const isDims = dom.dimsCheck.checked;
+        const uA = dom.unitA.value;
+        const uB = dom.unitB.value;
+
+        if (isReverseMode) {
+            if (!isDims) {
+                const px = parseFloat(dom.valA.value) || 0;
+                const physVal = parseFloat(dom.valB.value) || 0;
+                
+                if (px > 0 && physVal > 0) {
+                    const inches = physVal * getInchFactor(uB);
+                    dom.ppi.value = fmt(px / inches);
+                } else { dom.ppi.value = ''; }
+            } else {
+                const w_px = parseFloat(dom.wA.value) || 0;
+                const h_px = parseFloat(dom.hA.value) || 0;
+                const w_phys = parseFloat(dom.wB.value) || 0;
+                const h_phys = parseFloat(dom.hB.value) || 0;
+                
+                const diag_px = Math.sqrt(w_px*w_px + h_px*h_px);
+                const w_in = w_phys * getInchFactor(uB);
+                const h_in = h_phys * getInchFactor(uB);
+                const diag_in = Math.sqrt(w_in*w_in + h_in*h_in);
+                
+                if (diag_px > 0 && diag_in > 0) {
+                    dom.ppi.value = fmt(diag_px / diag_in);
+                } else { dom.ppi.value = ''; }
+                
+                dom.diagPx.innerHTML = `${fmt(diag_px)} <span>px</span>`;
+                dom.diagPhys.innerHTML = `${fmt(diag_in)} <span>in</span>`;
+            }
+        } else {
+            const ppi = Math.max(1, parseFloat(dom.ppi.value) || 96);
+            const fA = uA === 'px' ? 1 / ppi : getInchFactor(uA);
+            const fB = uB === 'px' ? 1 / ppi : getInchFactor(uB);
+            const ratio = fA / fB;
+
+            if (!isDims) {
+                const vA = parseFloat(dom.valA.value) || 0;
+                dom.valB.value = fmt(vA * ratio);
+            } else {
+                const wA = parseFloat(dom.wA.value) || 0;
+                const hA = parseFloat(dom.hA.value) || 0;
+                dom.wB.value = fmt(wA * ratio);
+                dom.hB.value = fmt(hA * ratio);
+
+                const diagA = Math.sqrt(wA*wA + hA*hA);
+                const physUnit = uB === 'px' ? 'in' : uB;
+                const physRatio = fA / (uB === 'px' ? 1 / ppi : getInchFactor(physUnit));
+                const pxRatio = fA / (1 / ppi);
+                
+                dom.diagPx.innerHTML = `${fmt(diagA * pxRatio)} <span>px</span>`;
+                dom.diagPhys.innerHTML = `${fmt(diagA * physRatio)} <span>${physUnit}</span>`;
+            }
+        }
+        saveState();
+    }
+
+    // === Local Storage ===
+    function saveState() {
+        const state = {
+            ppi: dom.ppi.value, unitA: dom.unitA.value, unitB: dom.unitB.value,
+            valA: dom.valA.value, valB: dom.valB.value,
+            wA: dom.wA.value, hA: dom.hA.value, wB: dom.wB.value, hB: dom.hB.value,
+            isReverse: isReverseMode, isDims: dom.dimsCheck.checked,
+            theme: document.body.classList.contains('light') ? 'light' : 'dark',
+            presetsCollapsed: dom.savedPresetsList.classList.contains('collapsed')
+        };
+        localStorage.setItem('px_conv_state', JSON.stringify(state));
+    }
+
+    function loadState() {
+        const saved = localStorage.getItem('px_conv_state');
+        if (saved) {
+            const s = JSON.parse(saved);
+            dom.ppi.value = s.ppi || 96;
+            dom.unitA.value = s.unitA || 'px';
+            dom.unitB.value = s.unitB || 'cm';
+            dom.valA.value = s.valA || 1920;
+            dom.valB.value = s.valB || '';
+            dom.wA.value = s.wA || 1920; dom.hA.value = s.hA || 1080;
+            dom.wB.value = s.wB || ''; dom.hB.value = s.hB || '';
+            
+            setReverseMode(s.isReverse || false);
+            dom.dimsCheck.checked = s.isDims || false;
+            
+            if (s.theme === 'light') {
+                document.body.classList.add('light');
+                dom.themeBtn.innerHTML = '<i class="fa-solid fa-sun"></i>';
+            }
+
+            if (s.presetsCollapsed) {
+                dom.savedPresetsList.classList.add('collapsed');
+                dom.collapsePresetsBtn.innerHTML = '<i class="fa-solid fa-chevron-up"></i>';
+            }
+        }
+        updateUI();
+        calculate();
+    }
+
+    // === Пресеты (сохранение) ===
+    function openSaveModal() {
+        dom.presetNameInput.value = '';
+        dom.saveModal.classList.add('show');
+        setTimeout(() => dom.presetNameInput.focus(), 100);
+    }
+
+    function closeSaveModal() {
+        dom.saveModal.classList.remove('show');
+    }
+
+    function confirmSavePreset() {
+        const name = dom.presetNameInput.value.trim();
+        if (!name) return;
+        
+        const presets = JSON.parse(localStorage.getItem('px_conv_presets') || '[]');
+        const stateToSave = {
+            ppi: dom.ppi.value, unitA: dom.unitA.value, unitB: dom.unitB.value,
+            valA: dom.valA.value, valB: dom.valB.value,
+            wA: dom.wA.value, hA: dom.hA.value, wB: dom.wB.value, hB: dom.hB.value,
+            isReverse: isReverseMode, isDims: dom.dimsCheck.checked
+        };
+        
+        presets.push({ name, state: stateToSave });
+        localStorage.setItem('px_conv_presets', JSON.stringify(presets));
+        
+        closeSaveModal();
+        renderSavedPresets();
+        showToast(`Пресет "${name}" сохранен`);
+    }
+
+    // === Обработчики ===
+    dom.ppi.addEventListener('input', calculate);
+    
+    dom.unitA.addEventListener('change', () => { syncUnitDropdowns(); calculate(); });
+    dom.unitB.addEventListener('change', () => { syncUnitDropdowns(); calculate(); });
+    
+    dom.valA.addEventListener('input', calculate);
+    dom.valB.addEventListener('input', calculate);
+    dom.wA.addEventListener('input', calculate);
+    dom.hA.addEventListener('input', calculate);
+    dom.wB.addEventListener('input', calculate);
+    dom.hB.addEventListener('input', calculate);
+
+    dom.reverseBtn.addEventListener('click', () => {
+        setReverseMode(!isReverseMode);
+        updateUI();
+        calculate();
+    });
+
+    dom.dimsCheck.addEventListener('change', () => { updateUI(); calculate(); });
+
+    dom.swapBtn.addEventListener('click', () => {
+        const tmpU = dom.unitA.value; dom.unitA.value = dom.unitB.value; dom.unitB.value = tmpU;
+        if (dom.dimsCheck.checked) {
+            dom.wA.value = dom.wB.value; dom.hA.value = dom.hB.value;
+            dom.wB.value = ''; dom.hB.value = '';
+        } else {
+            dom.valA.value = dom.valB.value; dom.valB.value = '';
+        }
+        syncUnitDropdowns();
+        calculate();
+    });
+
+    // === Копирование ===
+    function copyText(text, flashElement = null) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast(`Скопировано: ${text}`);
+                if (flashElement) {
+                    flashElement.classList.add('flash');
+                    setTimeout(() => flashElement.classList.remove('flash'), 600);
+                }
+            }).catch(() => fallbackCopyText(text, flashElement));
+        } else {
+            fallbackCopyText(text, flashElement);
+        }
+    }
+
+    function fallbackCopyText(text, flashElement = null) {
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        textArea.style.position = "fixed";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        try {
+            document.execCommand('copy');
+            showToast(`Скопировано: ${text}`);
+            if (flashElement) {
+                flashElement.classList.add('flash');
+                setTimeout(() => flashElement.classList.remove('flash'), 600);
+            }
+        } catch (err) {
+            showToast('Ошибка копирования');
+        }
+        document.body.removeChild(textArea);
+    }
+
+    // Копирование основного результата
+    dom.copyBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isDims = dom.dimsCheck.checked;
+        let text = "";
+        if (isDims) {
+            const w = dom.wB.value || '0';
+            const h = dom.hB.value || '0';
+            text = `${w}x${h}`;
+        } else {
+            text = dom.valB.value || '0';
+        }
+        copyText(text);
+    });
+
+    // Индивидуальное копирование Ширины и Высоты (по клику на поле)
+    dom.wB.addEventListener('click', function() {
+        if (this.readOnly) { // Копируем только если это поле вывода
+            copyText(this.value || '0', this);
+        }
+    });
+    dom.hB.addEventListener('click', function() {
+        if (this.readOnly) { // Копируем только если это поле вывода
+            copyText(this.value || '0', this);
+        }
+    });
+
+    // Управление Поповерами
+    document.addEventListener('click', (e) => {
+        if (!dom.ppiPresetsPopover.contains(e.target) && e.target !== dom.ppiPresetsBtn && !dom.ppiPresetsBtn.contains(e.target)) {
+            dom.ppiPresetsPopover.classList.remove('show');
+        }
+        if (!dom.dimPresetsPopover.contains(e.target) && e.target !== dom.dimPresetsBtn && !dom.dimPresetsBtn.contains(e.target)) {
+            dom.dimPresetsPopover.classList.remove('show');
+        }
+    });
+
+    dom.ppiPresetsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dom.ppiPresetsPopover.classList.toggle('show');
+        dom.dimPresetsPopover.classList.remove('show');
+    });
+
+    dom.dimPresetsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dom.dimPresetsPopover.classList.toggle('show');
+        dom.ppiPresetsPopover.classList.remove('show');
+    });
+
+    // Тема
+    dom.themeBtn.addEventListener('click', () => {
+        document.body.classList.toggle('light');
+        const isLight = document.body.classList.contains('light');
+        dom.themeBtn.innerHTML = isLight ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+        calculate(); 
+    });
+
+    // Сворачивание пресетов
+    dom.collapsePresetsBtn.addEventListener('click', () => {
+        dom.savedPresetsList.classList.toggle('collapsed');
+        const isCollapsed = dom.savedPresetsList.classList.contains('collapsed');
+        dom.collapsePresetsBtn.innerHTML = isCollapsed ? '<i class="fa-solid fa-chevron-up"></i>' : '<i class="fa-solid fa-chevron-down"></i>';
+        saveState();
+    });
+
+    // === Запуск ===
+    renderMiniPopovers();
+    renderSavedPresets();
+    loadState();
+</script>
+  <script type="module">
+    // Регистрация service worker и установка PWA — общий модуль каталога.
+    import { registerServiceWorker, createInstallController, showToast } from '../../shared/pwa.js';
+    registerServiceWorker({ onUpdate: () => showToast('Обновление готово — перезагрузите страницу') });
+    createInstallController(document.getElementById('install-btn'));
+  </script>
+</body>
+</html>

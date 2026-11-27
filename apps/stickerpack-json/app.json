@@ -1,0 +1,14 @@
+{
+  "slug": "stickerpack-json",
+  "name": "Nano Banana Constructor",
+  "short_name": "Nano Banana",
+  "description": "Конструктор стикерпаков: собирает JSON-описание стикеров с текстом, стилями и шрифтами. Шрифты лежат в приложении, работает офлайн.",
+  "category": "Дизайн",
+  "tags": ["стикеры", "json", "конструктор", "шрифты", "офлайн"],
+  "icon": "apps/stickerpack-json/icons/icon-192.png",
+  "theme_color": "#0e0f13",
+  "background_color": "#0e0f13",
+  "version": "1.0.0",
+  "author": "HeadMad",
+  "pwa": true
+}

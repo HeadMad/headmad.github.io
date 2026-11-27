@@ -1,0 +1,14 @@
+{
+  "slug": "px-converter",
+  "name": "PX Converter",
+  "short_name": "PX",
+  "description": "Конвертер единиц px ↔ rem ↔ em ↔ pt и других для вёрстки. Считает прямо в браузере и работает офлайн.",
+  "category": "Разработка",
+  "tags": ["px", "rem", "em", "верстка", "css", "офлайн"],
+  "icon": "apps/px-converter/icons/icon-192.png",
+  "theme_color": "#0e0f13",
+  "background_color": "#0e0f13",
+  "version": "1.0.0",
+  "author": "HeadMad",
+  "pwa": true
+}

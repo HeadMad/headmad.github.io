@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anything To PDF</title>
+<link rel="stylesheet" href="../../shared/fonts/fonts.css" />
+<script src="./vendor/jspdf.umd.min.js" defer></script>
+<script src="./vendor/pdf-lib.min.js"></script>
+<script src="./vendor/fontkit.umd.min.js"></script>
+<link rel="stylesheet" href="app.css" />
+  <meta name="theme-color" content="#f4f4f4" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="To PDF" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+</head>
+<body>
+<div id="drop-overlay" data-t="dropText"></div>
+<header class="header"><div class="logo">Anything To PDF</div><div class="header-actions"><button class="header-btn" id="lang-btn"></button><button class="header-btn" id="theme-btn"></button></div></header>
+<div class="hero" id="hero">
+  <div class="hero-label">FILE → PDF</div>
+  <h1 class="hero-title">Anything To PDF</h1>
+  <p class="hero-subtitle" data-t="heroSub"></p>
+  <div class="dropzone-formats"><span class="format-chip">IMG</span><span class="format-chip">TXT</span><span class="format-chip">CODE</span><span class="format-chip">HTML</span><span class="format-chip">JSON</span><span class="format-chip">PDF</span></div>
+  <div class="hero-actions"><button class="hero-btn primary" id="hero-add-btn" data-t="addFiles"></button><button class="hero-btn" id="hero-clip-btn" data-t="fromClipboard"></button></div>
+</div>
+<main class="main-container">
+  <section class="panel" id="settings-panel">
+    <div class="panel-header"><span class="panel-title" data-t="pageSetup"></span></div>
+    <div class="settings-grid">
+      <div class="setting"><label class="setting-label" data-t="format"></label><div class="setting-row"><select class="setting-control" id="page-format"></select><button class="icon-btn" id="gear-format">⚙</button></div></div>
+      <div class="setting"><label class="setting-label" data-t="headers"></label><div class="setting-row"><label class="checkbox-label" style="flex:1"><input type="checkbox" id="headers-chk"><span data-t="enable"></span></label><button class="icon-btn hidden" id="pencil-headers"><span class="pencil-icon">✎</span></button></div></div>
+      <div class="setting"><label class="setting-label" data-t="navigation"></label><div class="setting-row"><label class="checkbox-label" style="flex:1"><input type="checkbox" id="toc-chk"><span data-t="toc"></span></label><button class="icon-btn hidden" id="pencil-toc"><span class="pencil-icon">✎</span></button></div></div>
+    </div>
+  </section>
+  <section class="panel" id="queue-panel">
+    <div class="panel-header"><span class="panel-title" data-t="queue"></span><span class="panel-meta" id="queue-count"></span></div>
+    <div id="file-list"></div>
+    <div class="actions"><div class="actions-left"><button class="btn" id="list-add-btn" data-t="addFilesShort"></button><button class="btn" id="list-clip-btn" data-t="fromClipboardShort"></button></div><div class="actions-right"><button class="btn" id="clear-btn" data-t="clear"></button><button class="btn btn-primary" id="convert-btn" disabled data-t="convert"></button></div></div>
+  </section>
+  <section class="panel" id="results-panel">
+    <div class="panel-header"><span class="panel-title" data-t="generated"></span><span class="panel-meta" id="result-meta">HISTORY</span></div>
+    <div id="result-list"></div>
+  </section>
+</main>
+<div class="modal-overlay" id="modal-format"><div class="modal"><div class="modal-header"><span id="mf-title"></span><button class="modal-close" data-target="modal-format">×</button></div><div class="modal-body"><div class="ms" id="mf-row1"><div class="sr" style="gap:1rem"><div style="flex:1"><label data-t="fontSize"></label><input type="number" id="m-fs" min="1" max="72" value="10"></div><div style="flex:1"><label data-t="margins"></label><input type="number" id="m-mg" min="0" max="500" value="40"></div></div></div><div class="ms" id="mf-orient"><label data-t="orientation"></label><select id="m-ori"><option value="portrait"></option><option value="landscape"></option></select></div><div class="ms" id="mf-sizes"><label data-t="pageSize"></label><div class="sr"><input type="number" id="m-pw" min="100" max="14400" value="595"><button class="swap-btn" id="m-swap" title="Поменять местами">⇄</button><input type="number" id="m-ph" min="100" max="14400" value="842"></div></div><div class="ms" id="mf-fit"><div class="chk-row"><label class="checkbox-label"><input type="checkbox" id="m-fit"><span data-t="fitToPage"></span></label></div></div></div><div class="modal-footer"><button class="btn btn-ghost" id="mf-cancel" data-t="cancel"></button><button class="btn btn-primary" id="mf-save" data-t="save"></button></div></div></div>
+<div class="modal-overlay" id="modal-headers"><div class="modal"><div class="modal-header"><span data-t="modalHeaders"></span><button class="modal-close" data-target="modal-headers">×</button></div><div class="modal-body"><div class="ms"><label data-t="headerTop"></label><input type="text" id="m-ht" value="{filename}"></div><div class="ms"><label data-t="headerBottom"></label><input type="text" id="m-ft" value="Стр. {n} / {total}"></div><div class="modal-info"><strong data-t="varsAvailable"></strong><ul><li><code>{filename}</code> — <span data-t="varFilename"></span></li><li><code>{n}</code> — <span data-t="varN"></span></li><li><code>{total}</code> — <span data-t="varTotal"></span></li></ul></div></div><div class="modal-footer"><button class="btn btn-ghost" id="mh-cancel" data-t="cancel"></button><button class="btn btn-primary" id="mh-save" data-t="save"></button></div></div></div>
+<div class="modal-overlay" id="modal-toc"><div class="modal"><div class="modal-header"><span data-t="modalToc"></span><button class="modal-close" data-target="modal-toc">×</button></div><div class="modal-body"><div class="ms"><label data-t="tocTitle"></label><input type="text" id="m-tt" value="СОДЕРЖАНИЕ"></div><div class="ms"><label data-t="tocItems"></label><div id="toc-entries"></div></div><div style="display:flex;justify-content:flex-end"><button class="btn btn-ghost" id="m-toc-reset" disabled data-t="reset"></button></div></div><div class="modal-footer"><button class="btn btn-ghost" id="mt-cancel" data-t="cancel"></button><button class="btn btn-primary" id="mt-save" data-t="save"></button></div></div></div>
+<footer class="footer"><span>© 2025 ANYTHING TO PDF</span><span data-t="clientSide"></span></footer>
+<script src="app.js"></script>
+  <script type="module">
+    // Регистрация service worker'а и установка PWA — общий модуль каталога.
+    import { registerServiceWorker, showToast } from '../../shared/pwa.js';
+    registerServiceWorker({ onUpdate: () => showToast('Обновление готово — перезагрузите страницу') });
+  </script>
+</body>
+</html>

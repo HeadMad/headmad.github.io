@@ -54,7 +54,11 @@ _template/                 шаблон нового приложения (в к
 scripts/build-catalog.mjs   apps/*/app.json → apps.json (+ флаг --check для CI)
 scripts/make_icons.py      иконки каталога и focus-timer (Pillow)
 scripts/make_app_icons.py  иконки pattern-studio и rsvp-reader
-scripts/import_html.py     импорт одностраничного HTML в формат каталога
+scripts/import_html.py     импорт одностраничного HTML в формат каталога (index + app.css + app.js)
+scripts/pwa_wrap.py        добавляет PWA-обвязку (manifest, иконки, boot SW) в index.html — идемпотентно
+scripts/make_pwa_files.py  генерирует manifest.webmanifest и sw.js из app.json + файлов папки; проверяет внешние URL
+scripts/vendor_google_fonts.py  самохостинг Google Fonts для приложения (woff2 + fonts.css)
+scripts/make_repo_app_icons.py  иконки для calculator, anything-to-pdf, fonts, px-converter, stickerpack-json
 .github/workflows/catalog.yml  на push в main пересобирает apps.json и коммитит, если изменился
 ```
 
@@ -84,6 +88,11 @@ apps/<slug>/app.json  ──build-catalog.mjs──▶  apps.json  ──fetch�
 | `focus-timer` | помодоро-таймер, статы за день | эталон структуры; иконки рисует `make_icons.py` |
 | `pattern-studio` | редактор бесшовных паттернов: артборды, слои, направляющие, экспорт PNG-плитки и `.pattern` | интерфейс десктопный (мышь + хоткеи), UI на английском; JSZip завендорен в `vendor/`, плюс встроенный резервный `MiniZip` |
 | `rsvp-reader` | скорочтение: слово в фокусе, TXT/PDF/EPUB | в `vendor/` лежат `pdf.min.js`, `pdf.worker.min.js` (1.1 МБ), `jszip.min.js`; worker грузится с `./vendor/pdf.worker.min.js` через blob-URL; UI на русском |
+| `calculator` | калькулятор с «магией» (история, необычные функции) | импорт из одностраничного HTML через `import_html.py`; ничего внешнего |
+| `anything-to-pdf` | любые файлы (картинки, текст, код, HTML, JSON) → PDF | вендор: `jspdf`, `pdf-lib`, `fontkit`, `DejaVuSansMono.ttf` в `vendor/`; шрифты из `shared/fonts` |
+| `fonts` | просмотр своих шрифтов из `fonts/` + `fonts.json` | Google Fonts заменены на `shared/fonts`; сами шрифты лежат в `apps/fonts/fonts/` |
+| `px-converter` | конвертер px ↔ rem ↔ em ↔ pt для вёрстки | Font Awesome вендорен в `vendor/fontawesome/` (css + webfonts); шрифты из `shared/fonts` |
+| `stickerpack-json` | конструктор стикерпаков (Nano Banana) → JSON | 10 Google-шрифтов самохостятся в `fonts/` (`fonts.css`, ~1.3 МБ); данные в `data-*.js` |
 
 `pattern-studio` и `rsvp-reader` импортированы из self-contained HTML через `scripts/import_html.py`
 и вручную доведены: локализованы библиотеки, добавлены манифест, SW, иконки, `app.json`.
@@ -104,6 +113,8 @@ node scripts/build-catalog.mjs
 ```bash
 mkdir -p apps/my-app/vendor      # заранее положить сюда библиотеки, на которые ссылается файл
 python3 scripts/import_html.py source.html --slug my-app --name "My App" --lang ru --theme "#121212"
+python3 scripts/pwa_wrap.py apps/my-app/index.html --short "My App" --theme "#121212"   # если в HTML нет PWA-обвязки
+python3 scripts/make_pwa_files.py my-app          # manifest.webmanifest + sw.js (после app.json и иконок)
 node scripts/build-catalog.mjs
 ```
 

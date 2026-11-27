@@ -1,0 +1,14 @@
+{
+  "slug": "anything-to-pdf",
+  "name": "Anything To PDF",
+  "short_name": "To PDF",
+  "description": "Превращает изображения, текст, код, HTML и JSON в PDF прямо в браузере. Файлы не покидают устройство; работает офлайн.",
+  "category": "Документы",
+  "tags": ["pdf", "конвертер", "изображения", "офлайн"],
+  "icon": "apps/anything-to-pdf/icons/icon-192.png",
+  "theme_color": "#f4f4f4",
+  "background_color": "#f4f4f4",
+  "version": "1.0.0",
+  "author": "HeadMad",
+  "pwa": true
+}
