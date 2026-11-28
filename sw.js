@@ -1,5 +1,5 @@
 /* Service worker каталога (scope: /) */
-const VERSION = 'v1.0.1';
+const VERSION = 'v1.0.2';
 const CACHE_PREFIX = 'catalog-';
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${VERSION}`;
@@ -118,9 +118,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Список приложений — показываем из кэша, обновляем в фоне.
+  // Список приложений — сначала сеть, кэш только как офлайн-фолбэк.
   if (url.pathname.endsWith('/apps.json')) {
-    event.respondWith(staleWhileRevalidate(request));
+    event.respondWith(networkFirst(request));
     return;
   }
 
