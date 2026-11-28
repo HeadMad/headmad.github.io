@@ -439,11 +439,17 @@ a {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
   gap: 1rem;
-  padding-block: 0.6rem 3rem;
+  padding: 0.6rem 0 3rem;
   margin: 0;
   list-style: none;
+}
+
+/* Элемент сетки не должен раздувать колонку своим min-content
+   (длинные заголовки, теги, подписи кнопок на узких экранах). */
+.grid > li {
+  min-width: 0;
 }
 
 .card {
