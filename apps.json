@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-27",
+  "generated": "2026-11-28",
   "count": 8,
   "apps": [
     {
@@ -16,10 +16,10 @@
       "icon": "apps/calculator/icons/icon-192.png",
       "theme_color": "#000000",
       "background_color": "#000000",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-27"
+      "updated": "2026-11-28"
     },
     {
       "slug": "anything-to-pdf",
@@ -36,10 +36,10 @@
       "icon": "apps/anything-to-pdf/icons/icon-192.png",
       "theme_color": "#f4f4f4",
       "background_color": "#f4f4f4",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-27"
+      "updated": "2026-11-28"
     },
     {
       "slug": "focus-timer",
@@ -59,7 +59,7 @@
       "version": "1.0.0",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-27"
+      "updated": "2026-11-28"
     },
     {
       "slug": "fonts",
@@ -76,10 +76,10 @@
       "icon": "apps/fonts/icons/icon-192.png",
       "theme_color": "#0a0c18",
       "background_color": "#0a0c18",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-27"
+      "updated": "2026-11-28"
     },
     {
       "slug": "stickerpack-json",
@@ -97,10 +97,10 @@
       "icon": "apps/stickerpack-json/icons/icon-192.png",
       "theme_color": "#0e0f13",
       "background_color": "#0e0f13",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-27"
+      "updated": "2026-11-28"
     },
     {
       "slug": "pattern-studio",
@@ -118,10 +118,10 @@
       "icon": "apps/pattern-studio/icons/icon-192.png",
       "theme_color": "#1a1a1a",
       "background_color": "#1a1a1a",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-27"
+      "updated": "2026-11-28"
     },
     {
       "slug": "px-converter",
@@ -140,10 +140,10 @@
       "icon": "apps/px-converter/icons/icon-192.png",
       "theme_color": "#0e0f13",
       "background_color": "#0e0f13",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-27"
+      "updated": "2026-11-28"
     },
     {
       "slug": "rsvp-reader",
@@ -161,10 +161,10 @@
       "icon": "apps/rsvp-reader/icons/icon-192.png",
       "theme_color": "#121212",
       "background_color": "#121212",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-27"
+      "updated": "2026-11-28"
     }
   ]
 }
