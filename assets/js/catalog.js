@@ -61,7 +61,9 @@ function toast(message) {
 
 async function loadCatalog() {
   try {
-    const response = await fetch(CATALOG_URL, { cache: 'no-cache' });
+    // no-store: список приложений должен быть свежим даже при закэшированном
+    // service worker; офлайн отдаёт SW из runtime-кэша (см. sw.js).
+    const response = await fetch(CATALOG_URL, { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     const apps = Array.isArray(data) ? data : data.apps;

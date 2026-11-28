@@ -39,7 +39,7 @@ GitHub Pages пользователя, превращённый в **катал�
 index.html                 каталог (PWA, scope: /)
 apps.json                  ГЕНЕРИРУЕМЫЙ реестр приложений — источник правды для каталога
 manifest.webmanifest       манифест каталога
-sw.js                      service worker каталога (shell + apps.json, stale-while-revalidate)
+sw.js                      service worker каталога (shell precache + apps.json через network-first)
 offline.html                офлайн-заглушка каталога
 404.html                   страница 404
 assets/css/catalog.css     стили каталога
@@ -71,8 +71,9 @@ apps/<slug>/app.json  ──build-catalog.mjs──▶  apps.json  ──fetch�
    (имя, категория, теги, иконка, версия)
 ```
 
-Каталог читает `apps.json`, кэширует список в `localStorage` (`catalog:last-apps`) и в SW-кэше,
-поэтому открывается офлайн даже при пустом кэше `apps.json`.
+Каталог читает `apps.json` по сети (network-first в `sw.js`, `cache: 'no-store'` в `catalog.js`),
+кэширует список в `localStorage` (`catalog:last-apps`) и в runtime-кэше SW — поэтому открывается
+офлайн, но новый список подхватывает сразу, без «залипания» старых карточек.
 
 ### Как связаны service worker'ы
 
@@ -212,5 +213,8 @@ PY
 | карточка ведёт в 404 | `slug` в `app.json` не совпадает с именем папки |
 | старая версия после деплоя | не поднят `VERSION` в `sw.js` |
 | приложение не ставится как PWA | нет `manifest.webmanifest`, битые иконки или `start_url`/`scope` не `"./"` |
+| офлайн-белый экран | в `ASSETS` в `sw.js` не хватает файла, либо в коде остался внешний URL |
+| каталог пуст офлайн | SW каталога не успел закэшировать `apps.json` — открыть онлайн один раз |
+t_url`/`scope` не `"./"` |
 | офлайн-белый экран | в `ASSETS` в `sw.js` не хватает файла, либо в коде остался внешний URL |
 | каталог пуст офлайн | SW каталога не успел закэшировать `apps.json` — открыть онлайн один раз |

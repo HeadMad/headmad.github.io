@@ -1,5 +1,5 @@
 /* Service worker каталога (scope: /) */
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.0.1';
 const CACHE_PREFIX = 'catalog-';
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${VERSION}`;
@@ -9,13 +9,15 @@ const SHELL_ASSETS = [
   './index.html',
   './offline.html',
   './manifest.webmanifest',
-  './apps.json',
   './assets/css/catalog.css',
   './assets/js/catalog.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/favicon.svg',
 ];
+// apps.json намеренно НЕ в shell-кэше: список приложений меняется, а shell-кэш
+// переустанавливается только при смене VERSION. Кэшируется в runtime-кэш через
+// network-first (см. обработчик fetch) — свежесть важнее скорости.
 
 /* ------------------------------- install ------------------------------- */
 
