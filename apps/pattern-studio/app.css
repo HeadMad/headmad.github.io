@@ -1,3 +1,4 @@
+/* Pattern Studio 9 — extracted from the single-file build (pattern-studio-17) */
 /* ===== THEME VARIABLES ===== */
 :root, [data-theme="dark"] {
   --bg-app: #1a1a1a; --bg-panel: #222; --bg-toolbar: #252525; --bg-tabs: #1f1f1f;

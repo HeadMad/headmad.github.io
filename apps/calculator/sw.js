@@ -1,6 +1,6 @@
 /* Service worker приложения Калькулятор (scope: /apps/calculator/)
    Сгенерировано scripts/make_pwa_files.py — не править руками, поднимайте version в app.json. */
-const VERSION = 'v1.0.1';
+const VERSION = 'v1.0.2';
 const CACHE_PREFIX = 'app-calculator-';
 const CACHE = `${CACHE_PREFIX}${VERSION}`;
 
@@ -16,7 +16,6 @@ const ASSETS = [
   "./icons/icon-maskable-512.png",
   "./index.html",
   "./manifest.webmanifest",
-  "../../shared/backlink.css",
   "../../shared/pwa.js",
 ];
 

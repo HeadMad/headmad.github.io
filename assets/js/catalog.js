@@ -169,10 +169,14 @@ function renderApps() {
     node.querySelector('.js-version').textContent = app.version ? `v${app.version}` : '';
     node.querySelector('.js-updated').textContent = formatDate(app.updated || app.added);
 
+    // Приложения открываются в новом окне/вкладке — каталог остаётся на месте.
     const href = `apps/${app.slug}/`;
     const link = node.querySelector('.card__link');
     link.href = href;
-    link.querySelector('.sr-only').textContent = `Открыть приложение ${app.name}`;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.title = 'Откроется в новом окне';
+    link.querySelector('.sr-only').textContent = `Открыть приложение ${app.name} в новом окне`;
 
     fragment.append(node);
   }

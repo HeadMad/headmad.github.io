@@ -94,24 +94,6 @@ select {
   -webkit-backdrop-filter: blur(14px);
 }
 
-.appbar__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.42rem 0.7rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  font-size: 0.82rem;
-  font-weight: 600;
-  text-decoration: none;
-  color: var(--muted);
-}
-
-.appbar__back:hover {
-  color: var(--text);
-  border-color: var(--border-strong);
-}
-
 .appbar__title {
   font-size: 0.9rem;
   font-weight: 650;

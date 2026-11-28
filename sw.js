@@ -1,5 +1,5 @@
 /* Service worker каталога (scope: /) */
-const VERSION = 'v1.0.2';
+const VERSION = 'v1.0.3';
 const CACHE_PREFIX = 'catalog-';
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${VERSION}`;

@@ -1,6 +1,6 @@
 /* Service worker приложения Anything To PDF (scope: /apps/anything-to-pdf/)
    Сгенерировано scripts/make_pwa_files.py — не править руками, поднимайте version в app.json. */
-const VERSION = 'v1.0.1';
+const VERSION = 'v1.0.2';
 const CACHE_PREFIX = 'app-anything-to-pdf-';
 const CACHE = `${CACHE_PREFIX}${VERSION}`;
 
@@ -20,7 +20,6 @@ const ASSETS = [
   "./vendor/fontkit.umd.min.js",
   "./vendor/jspdf.umd.min.js",
   "./vendor/pdf-lib.min.js",
-  "../../shared/backlink.css",
   "../../shared/fonts/dm-sans-latin-ext.woff2",
   "../../shared/fonts/dm-sans-latin.woff2",
   "../../shared/fonts/fonts.css",

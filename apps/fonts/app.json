@@ -4,11 +4,16 @@
   "short_name": "Fonts",
   "description": "Просмотр и сравнение своих шрифтов: положите файлы в папку fonts и опишите их в fonts.json. Все шрифты лежат рядом с приложением и работают офлайн.",
   "category": "Дизайн",
-  "tags": ["шрифты", "типографика", "просмотр", "офлайн"],
+  "tags": [
+    "шрифты",
+    "типографика",
+    "просмотр",
+    "офлайн"
+  ],
   "icon": "apps/fonts/icons/icon-192.png",
   "theme_color": "#0a0c18",
   "background_color": "#0a0c18",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "HeadMad",
   "pwa": true
 }

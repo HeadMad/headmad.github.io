@@ -1,4 +1,5 @@
 "use strict";
+/* Pattern Studio 9 — single-file build (pattern-studio-17), extracted for caching */
 /* =====================================================================
    Pattern Studio 9 — performance refactor
    Modules: AssetManager · ProjectStorage (JSZip) · SeamlessCanvasRenderer
@@ -1384,7 +1385,7 @@ function startHandleInteraction(e, hName) {
       state.interaction = {
         type: "resize", isGroup: true, checkpointed: false, handle: hName,
         groupStart: { ...gb },   // { key, cx, cy, w, h, rot } — rot-aware group resizing
-        layerStarts: sel.map(l => ({ id: l.id, x: l.x, y: l.y, width: l.width, height: l.height, rotation: l.rotation })),
+        layerStarts: sel.map(l => ({ id: l.id, x: l.x, y: l.y, width: l.width, height: l.height, rotation: l.rotation, flipH: l.flipH, flipV: l.flipV })),
       };
     }
   }
@@ -1682,7 +1683,7 @@ function onPointerMove(e) {
       else {
         const layer = getLayer(it.layerId); if (!layer) return;
         checkpointOnce(it);
-        resizeLayer(layer, it.handle, getMouseWorld(e), e.shiftKey || state.proportionalLock, it.layerStart, e);
+        resizeLayer(layer, it.handle, getMouseWorld(e), e.shiftKey, it.layerStart, e);
       }
       return;
     case "rotate":
@@ -1708,17 +1709,17 @@ function resizeLayer(layer, handle, mouseWorld, proportional, start, e) {
   const cos = Math.cos(r), sin = Math.sin(r);
   const w0 = start.width, h0 = start.height;
   const cx0 = start.x + w0 / 2, cy0 = start.y + h0 / 2;
-  const MIN = 8;
   // ALT: resize symmetrically FROM THE CENTER — both edges move, center stays.
+  // t < 0 means the mouse went PAST the center: the layer keeps growing THROUGH
+  // it, mirrored (flip flips).
   if (e && e.altKey) {
     const dcx = mouseWorld.x - cx0, dcy = mouseWorld.y - cy0;
     const lcx = dcx * cos + dcy * sin, lcy = -dcx * sin + dcy * cos;
-    let newW = w0, newH = h0;
-    if (handle.includes("e")) newW = 2 * lcx;
-    if (handle.includes("w")) newW = -2 * lcx;
-    if (handle.includes("s")) newH = 2 * lcy;
-    if (handle.includes("n")) newH = -2 * lcy;
-    if (newW < MIN) newW = MIN; if (newH < MIN) newH = MIN;
+    let newW = w0, newH = h0, signX = 1, signY = 1;
+    if (handle.includes("e")) { const t = 2 * lcx;  signX = t >= 0 ? 1 : -1; newW = Math.max(1, Math.abs(t)); }
+    else if (handle.includes("w")) { const t = -2 * lcx; signX = t >= 0 ? 1 : -1; newW = Math.max(1, Math.abs(t)); }
+    if (handle.includes("s")) { const t = 2 * lcy;  signY = t >= 0 ? 1 : -1; newH = Math.max(1, Math.abs(t)); }
+    else if (handle.includes("n")) { const t = -2 * lcy; signY = t >= 0 ? 1 : -1; newH = Math.max(1, Math.abs(t)); }
     if (proportional && handle.length === 2) {
       const ratio = w0 / h0;
       if (newW / newH > ratio) newW = newH * ratio; else newH = newW / ratio;
@@ -1726,6 +1727,9 @@ function resizeLayer(layer, handle, mouseWorld, proportional, start, e) {
     showSnapGuides([]);   // Alt = no snapping (and no fixed edge to snap to)
     layer.x = cx0 - newW / 2; layer.y = cy0 - newH / 2;
     layer.width = newW; layer.height = newH;
+    // mirrored when the mouse crossed the center (absolute from the drag start)
+    layer.flipH = !!(start.flipH || false) !== (signX < 0);
+    layer.flipV = !!(start.flipV || false) !== (signY < 0);
     Scheduler.mark({ canvas: true });
     return;
   }
@@ -1752,7 +1756,10 @@ function resizeLayer(layer, handle, mouseWorld, proportional, start, e) {
   }
   showSnapGuides(snapGuides);
   const localDx = dx * cos + dy * sin, localDy = -dx * sin + dy * cos;
-  let newW = w0, newH = h0;
+  // RAW signed sizes: t < 0 means the mouse went PAST the fixed edge — the layer
+  // keeps growing THROUGH it, mirrored (flip flips). Sizes are |t| (min 1px so
+  // the crossing through zero stays smooth), the sign carries the mirror state.
+  let newW = w0, newH = h0, signX = 1, signY = 1;
   if (handle === "se")      { newW = localDx;  newH = localDy; }
   else if (handle === "nw") { newW = -localDx; newH = -localDy; }
   else if (handle === "ne") { newW = localDx;  newH = -localDy; }
@@ -1761,25 +1768,32 @@ function resizeLayer(layer, handle, mouseWorld, proportional, start, e) {
   else if (handle === "w")  { newW = -localDx; newH = h0; }
   else if (handle === "s")  { newW = w0;       newH = localDy; }
   else if (handle === "n")  { newW = w0;       newH = -localDy; }
-  if (newW < MIN) newW = MIN; if (newH < MIN) newH = MIN;
+  if (handle.includes("e") || handle.includes("w")) { signX = newW >= 0 ? 1 : -1; newW = Math.max(1, Math.abs(newW)); }
+  if (handle.includes("n") || handle.includes("s")) { signY = newH >= 0 ? 1 : -1; newH = Math.max(1, Math.abs(newH)); }
   const isCorner = handle.length === 2;
   if (proportional && isCorner) {
     const ratio = w0 / h0;
     if (newW / newH > ratio) newW = newH * ratio; else newH = newW / ratio;
   }
+  // the fixed edge's position inside the NEW layer box — SIGNED, so when the
+  // drag mirrors past it the anchor switches to the opposite side of the box
+  const swW = signX * newW, swH = signY * newH;
   let newFixedLocal;
-  if (handle === "nw") newFixedLocal = { x: newW / 2, y: newH / 2 };
-  else if (handle === "ne") newFixedLocal = { x: -newW / 2, y: newH / 2 };
-  else if (handle === "se") newFixedLocal = { x: -newW / 2, y: -newH / 2 };
-  else if (handle === "sw") newFixedLocal = { x: newW / 2, y: -newH / 2 };
-  else if (handle === "n")  newFixedLocal = { x: 0, y: newH / 2 };
-  else if (handle === "s")  newFixedLocal = { x: 0, y: -newH / 2 };
-  else if (handle === "e")  newFixedLocal = { x: -newW / 2, y: 0 };
-  else if (handle === "w")  newFixedLocal = { x: newW / 2, y: 0 };
+  if (handle === "nw") newFixedLocal = { x: swW / 2, y: swH / 2 };
+  else if (handle === "ne") newFixedLocal = { x: -swW / 2, y: swH / 2 };
+  else if (handle === "se") newFixedLocal = { x: -swW / 2, y: -swH / 2 };
+  else if (handle === "sw") newFixedLocal = { x: swW / 2, y: -swH / 2 };
+  else if (handle === "n")  newFixedLocal = { x: 0, y: swH / 2 };
+  else if (handle === "s")  newFixedLocal = { x: 0, y: -swH / 2 };
+  else if (handle === "e")  newFixedLocal = { x: -swW / 2, y: 0 };
+  else if (handle === "w")  newFixedLocal = { x: swW / 2, y: 0 };
   const newFixedOffset = { x: newFixedLocal.x * cos - newFixedLocal.y * sin, y: newFixedLocal.x * sin + newFixedLocal.y * cos };
   layer.x = (fixedWorld.x - newFixedOffset.x) - newW / 2;
   layer.y = (fixedWorld.y - newFixedOffset.y) - newH / 2;
   layer.width = newW; layer.height = newH;
+  // mirrored when the mouse crossed the fixed edge (absolute from the drag start)
+  layer.flipH = !!(start.flipH || false) !== (signX < 0);
+  layer.flipV = !!(start.flipV || false) !== (signY < 0);
   Scheduler.mark({ canvas: true });
 }
 
@@ -1821,51 +1835,76 @@ function groupResize(e, it) {
   const gs = it.groupStart;                       // { key, cx, cy, w, h, rot }
   const rot = degToRad(gs.rot || 0), cos = Math.cos(rot), sin = Math.sin(rot);
   const [hx, hy] = GROUP_HDIR[it.handle] || [1, 0];
-  const MIN = 8;
   let newW = gs.w, newH = gs.h, newCx, newCy;
+  let anchor = null;   // opposite side/corner (non-Alt): stays fixed for the whole drag
+  let signX = 1, signY = 1;   // NEGATIVE when the drag went PAST the opposite edge/center
   if (e.altKey) {
     // ALT: scale symmetrically FROM THE FRAME CENTER — center stays put.
     const rx0 = w.x - gs.cx, ry0 = w.y - gs.cy;
     const lcx = rx0 * cos + ry0 * sin, lcy = -rx0 * sin + ry0 * cos;
-    if (hx !== 0) newW = Math.max(MIN, 2 * Math.abs(lcx));
-    if (hy !== 0) newH = Math.max(MIN, 2 * Math.abs(lcy));
-    newCx = gs.cx; newCy = gs.cy;
+    if (hx !== 0) { const t = hx * 2 * lcx; signX = t >= 0 ? 1 : -1; newW = Math.max(1, Math.abs(t)); }
+    if (hy !== 0) { const t = hy * 2 * lcy; signY = t >= 0 ? 1 : -1; newH = Math.max(1, Math.abs(t)); }
   } else {
     // anchor: the opposite side/corner of the frame, in world coordinates
     const ax = -hx * gs.w / 2, ay = -hy * gs.h / 2;
-    const anchor = { x: gs.cx + ax * cos - ay * sin, y: gs.cy + ax * sin + ay * cos };
-    // mouse in the frame's local system (origin at the anchor)
+    anchor = { x: gs.cx + ax * cos - ay * sin, y: gs.cy + ax * sin + ay * cos };
+    // mouse in the frame's local system (origin at the anchor). t < 0 means the
+    // mouse went PAST the anchor — the frame keeps growing THROUGH it, mirrored.
     const rx = w.x - anchor.x, ry = w.y - anchor.y;
     const lx = rx * cos + ry * sin, ly = -rx * sin + ry * cos;
-    if (hx !== 0) newW = Math.max(MIN, hx === 1 ? lx : -lx);
-    if (hy !== 0) newH = Math.max(MIN, hy === 1 ? ly : -ly);
-    // new frame center: anchor + rotated (hx*newW/2, hy*newH/2)
-    const nlx = hx * newW / 2, nly = hy * newH / 2;
-    newCx = anchor.x + nlx * cos - nly * sin;
-    newCy = anchor.y + nlx * sin + nly * cos;
+    if (hx !== 0) { const t = hx === 1 ? lx : -lx; signX = t >= 0 ? 1 : -1; newW = Math.max(1, Math.abs(t)); }
+    if (hy !== 0) { const t = hy === 1 ? ly : -ly; signY = t >= 0 ? 1 : -1; newH = Math.max(1, Math.abs(t)); }
   }
   const isCorner = it.handle.length === 2;
-  if ((e.shiftKey || state.proportionalLock) && isCorner) {
+  // Shift on a corner handle = proportional; plain drag = free (per-axis) resize
+  if (e.shiftKey && isCorner) {
     const s = Math.max(newW / gs.w, newH / gs.h);
     newW = gs.w * s; newH = gs.h * s;
   }
-  if (snapActive(e)) {           // snap the frame's local sizes to the grid
-    const step = snapStep();
-    if (hx !== 0) { const t = Math.round(newW / step.x) * step.x; if (t >= MIN) newW = t; }
-    if (hy !== 0) { const t = Math.round(newH / step.y) * step.y; if (t >= MIN) newH = t; }
+  if (snapActive(e)) {           // MAGNET snap to the tile grid (same feel as the
+    const step = snapStep();     // single-layer resize): pull newW/newH to a multiple
+    const abz = getActiveArtboard();   // of the tile only WITHIN a small threshold —
+    const th = 8 / Math.max(abz ? abz.zoom : 1, 0.001);   // outside it the frame follows
+    const magnet = (v, stepV) => {                     // the mouse smoothly, no 50px jumps
+      const g = Math.round(v / stepV) * stepV;
+      return Math.abs(v - g) <= th ? g : v;
+    };
+    if (hx !== 0) { const t = magnet(newW, step.x); if (t >= 1) newW = t; }
+    if (hy !== 0) { const t = magnet(newH, step.y); if (t >= 1) newH = t; }
   }
-  const sx = newW / gs.w, sy = newH / gs.h;
+  // The center is derived LAST — AFTER proportion/snap adjusted the sizes — from
+  // the SAME fixed anchor (or the fixed Alt center). Deriving it earlier made
+  // corner drags with proportional lock or snap pulls DRIFT the whole frame and
+  // its layers: the size changed, but the center didn't follow. The SIGNED half
+  // size lets the frame extend PAST the anchor when the drag mirrors it.
+  if (e.altKey) { newCx = gs.cx; newCy = gs.cy; }
+  else {
+    const nlx = hx * signX * newW / 2, nly = hy * signY * newH / 2;
+    newCx = anchor.x + nlx * cos - nly * sin;
+    newCy = anchor.y + nlx * sin + nly * cos;
+  }
+  // SIGNED scale factors: sx < 0 / sy < 0 mirror the content in the frame axes.
+  const sx = signX * newW / gs.w, sy = signY * newH / gs.h;
+  const fDeg = gs.rot || 0;
   it.layerStarts.forEach(ls => {
     const l = getLayer(ls.id); if (!l) return;
-    // scale the layer's center inside the frame's local axes; keep rotation
+    // scale the layer's center inside the frame's local axes
     const scx = ls.x + ls.width / 2, scy = ls.y + ls.height / 2;
     const ox = scx - gs.cx, oy = scy - gs.cy;
     const lox = ox * cos + oy * sin, loy = -ox * sin + oy * cos;
     const sxn = lox * sx, syn = loy * sy;
     const wxc = newCx + sxn * cos - syn * sin, wyc = newCy + sxn * sin + syn * cos;
-    const newWl = Math.max(8, ls.width * sx), newHl = Math.max(8, ls.height * sy);
+    const newWl = Math.max(8, ls.width * Math.abs(sx)), newHl = Math.max(8, ls.height * Math.abs(sy));
     l.x = wxc - newWl / 2; l.y = wyc - newHl / 2;
     l.width = newWl; l.height = newHl;
+    // Drag past the opposite edge mirrors the CONTENT in the frame's local axes.
+    // X mirror: flipH ^= 1 and rotation -> 2f - r;  Y mirror: flipV ^= 1 and
+    // rotation -> 2f + 180 - r. Derived ABSOLUTELY from the drag start, so it
+    // stays idempotent when the mouse crosses the edge back and forth.
+    let fh = ls.flipH, fv = ls.flipV, rr = ls.rotation;
+    if (sx < 0) { fh = !fh; rr = 2 * fDeg - rr; }
+    if (sy < 0) { fv = !fv; rr = 2 * fDeg + 180 - rr; }
+    l.flipH = fh; l.flipV = fv; l.rotation = normalizeAngle(rr);
   });
   const gb = state.groupBox;
   if (gb && gb.key === gs.key) { gb.cx = newCx; gb.cy = newCy; gb.w = newW; gb.h = newH; }
