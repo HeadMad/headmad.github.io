@@ -15,7 +15,7 @@
 </script>
 <!-- JSZip (vendored locally). If unreachable, the embedded MiniZip fallback is used transparently. -->
 <script src="./vendor/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer" onerror="window.__jszipFailed=true"></script>
-<link rel="stylesheet" href="app.css" />
+
   <meta name="theme-color" content="#1a1a1a" />
   <meta name="color-scheme" content="dark light" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -25,6 +25,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Pattern" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="stylesheet" href="app.css" />
+
 </head>
 <body>
 <div id="app">
@@ -35,6 +37,7 @@
 
     <button class="tb-btn text-btn" id="btn-menu" title="File">File</button>
     <button class="tb-btn text-btn" id="btn-view" title="View: theme, canvas, grid, guides, rulers (Ctrl+&quot;)">View</button>
+    <button class="tb-btn text-btn" id="btn-help" title="Help">Help</button>
 
     <div class="tb-divider"></div>
     <button class="tb-btn" id="btn-undo" title="Undo (Ctrl+Z)">
@@ -62,27 +65,56 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v5h-5"/></svg>
       </button>
 
+      <!-- Multi-selection alignment, in THREE groups: horizontal align,
+           vertical align, smart distribute (spread axis or full grid). -->
+      <div id="align-props" class="hidden">
+        <div class="tb-divider"></div>
+        <button class="tb-btn" data-align="left" title="Align left edges">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4v16"/><rect x="10" y="7" width="9" height="3" rx="1" fill="currentColor" stroke="none"/><rect x="10" y="14" width="5" height="3" rx="1" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="tb-btn" data-align="centerX" title="Align horizontal centers">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16"/><rect x="7" y="7" width="4" height="3" rx="1" fill="currentColor" stroke="none"/><rect x="13" y="7" width="4" height="3" rx="1" fill="currentColor" stroke="none"/><rect x="9" y="14" width="6" height="3" rx="1" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="tb-btn" data-align="right" title="Align right edges">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 4v16"/><rect x="5" y="7" width="9" height="3" rx="1" fill="currentColor" stroke="none"/><rect x="9" y="14" width="5" height="3" rx="1" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <div class="tb-divider"></div>
+        <button class="tb-btn" data-align="top" title="Align top edges">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16"/><rect x="7" y="10" width="3" height="9" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="10" width="3" height="5" rx="1" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="tb-btn" data-align="centerY" title="Align vertical centers">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16"/><rect x="7" y="6" width="3" height="12" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="9" width="3" height="6" rx="1" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="tb-btn" data-align="bottom" title="Align bottom edges">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18h16"/><rect x="7" y="5" width="3" height="9" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="9" width="3" height="5" rx="1" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <div class="tb-divider"></div>
+        <button class="tb-btn" id="btn-distribute" data-align="distribute" title="Tidy up: equal spacing along the spread axis, or a grid when layers are spread in both (2+ layers)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20" stroke-dasharray="2.5 3"/><path d="M2 12h20" stroke-dasharray="2.5 3"/><rect x="5" y="4" width="5" height="4" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="5" height="4" rx="1" fill="currentColor" stroke="none"/><rect x="5" y="16" width="5" height="4" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="16" width="5" height="4" rx="1" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </div>
+
       <div id="layer-props">
         <div class="tb-divider"></div>
-        <span class="sz-field" data-prefix="W" title="Width"><input type="number" id="input-width" min="1"></span>
+        <span class="sz-field" data-prefix="W" title="Width"><input type="text" inputmode="decimal" autocomplete="off" id="input-width" min="1" title="Width (px). Math works: 10+20, (50+10)/2, 50% = half the canvas width"></span>
         <button class="tb-lock" id="btn-lock" title="Lock aspect ratio">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
         </button>
-        <span class="sz-field" data-prefix="H" title="Height"><input type="number" id="input-height" min="1"></span>
+        <span class="sz-field" data-prefix="H" title="Height"><input type="text" inputmode="decimal" autocomplete="off" id="input-height" min="1" title="Height (px). Math works: 10+20, (50+10)/2, 50% = half the canvas height"></span>
         <div class="tb-field" title="Rotation (°)">
           <span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3.5-7.1"/><path d="M21 3v5h-5"/></svg></span>
-          <input type="number" id="input-rotation">
+          <input type="text" inputmode="decimal" autocomplete="off" id="input-rotation">
         </div>
         <div class="tb-field" title="Opacity (%)">
           <span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M4 12h8V4" fill="currentColor" stroke="none"/><path d="M12 12v8" /><path d="M12 12h8"/></svg></span>
-          <input type="number" id="input-opacity" min="0" max="100">
+          <input type="text" inputmode="decimal" autocomplete="off" id="input-opacity" min="0" max="100">
         </div>
       </div>
 
       <div id="guide-props" class="hidden">
         <div class="tb-divider"></div>
         <span class="sz-field" id="guide-pos-field" data-prefix="X" title="Guide offset from canvas origin (px)">
-          <input type="number" id="input-guide-pos" min="0">
+          <input type="text" inputmode="decimal" autocomplete="off" id="input-guide-pos" min="0">
         </span>
       </div>
 
@@ -107,12 +139,96 @@
     </button>
   </div>
 
+  <!-- ===== HELP POPOVER ===== -->
+  <div id="help-popover" class="hidden">
+    <div class="menu-item" data-action="shortcuts"><span class="menu-label">Keyboard shortcuts</span><span class="shortcut">?</span></div>
+  </div>
+
+  <!-- ===== KEYBOARD SHORTCUTS — Figma-style bottom sheet, full window width ===== -->
+  <div id="shortcuts-modal" class="hidden">
+    <div class="sc-backdrop"></div>
+    <div class="sc-sheet">
+      <header>
+        <span>Keyboard shortcuts</span>
+        <button class="sc-close" id="btn-shortcuts-close" title="Close (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="sc-body">
+        <div class="sc-col">
+          <div class="sc-cat">General</div>
+          <div class="sc-row"><span>Undo</span><span class="kbd">Ctrl+Z</span></div>
+          <div class="sc-row"><span>Redo</span><span class="kbd">Ctrl+Y / Ctrl+Shift+Z</span></div>
+          <div class="sc-row"><span>Duplicate</span><span class="kbd">Ctrl+D</span></div>
+          <div class="sc-row"><span>Delete selection</span><span class="kbd">Del / Backspace</span></div>
+          <div class="sc-row"><span>Select all layers</span><span class="kbd">Ctrl+A</span></div>
+          <div class="sc-row"><span>Deselect / close menus</span><span class="kbd">Esc</span></div>
+          <div class="sc-row"><span>This panel</span><span class="kbd">?</span></div>
+        </div>
+        <div class="sc-col">
+          <div class="sc-cat">Files</div>
+          <div class="sc-row"><span>New artboard</span><span class="kbd">Ctrl+Alt+N</span></div>
+          <div class="sc-row"><span>Save project</span><span class="kbd">Ctrl+S</span></div>
+          <div class="sc-row"><span>Save project as…</span><span class="kbd">Ctrl+Shift+S</span></div>
+          <div class="sc-row"><span>Open project…</span><span class="kbd">Ctrl+O</span></div>
+          <div class="sc-row"><span>Export PNG tile</span><span class="kbd">Ctrl+Shift+E</span></div>
+        </div>
+        <div class="sc-col">
+          <div class="sc-cat">Transform</div>
+          <div class="sc-row"><span>Nudge 1px / 10px</span><span class="kbd">Arrows / Shift+Arrows</span></div>
+          <div class="sc-row"><span>Proportional resize (corner handles)</span><span class="kbd">Shift</span></div>
+          <div class="sc-row"><span>Resize from center</span><span class="kbd">Alt</span></div>
+          <div class="sc-row"><span>Resize: spread gaps, layers keep size</span><span class="kbd">Ctrl + handle</span></div>
+          <div class="sc-row"><span>Spread gaps, proportional</span><span class="kbd">Ctrl+Shift + handle</span></div>
+          <div class="sc-row"><span>Spread gaps from center</span><span class="kbd">Ctrl+Alt + handle</span></div>
+          <div class="sc-row"><span>Rotate 15° steps (group frame)</span><span class="kbd">Shift + rotate</span></div>
+          <div class="sc-row"><span>Bring forward / send backward</span><span class="kbd">] / [</span></div>
+          <div class="sc-row"><span>Bring to front / send to back</span><span class="kbd">Ctrl+] / Ctrl+[</span></div>
+        </div>
+        <div class="sc-col">
+          <div class="sc-cat">View</div>
+          <div class="sc-row"><span>Pan canvas</span><span class="kbd">Space + drag</span></div>
+          <div class="sc-row"><span>Zoom</span><span class="kbd">Ctrl + wheel</span></div>
+          <div class="sc-row"><span>Zoom to fit</span><span class="kbd">Ctrl+0</span></div>
+          <div class="sc-row"><span>Zoom 100%</span><span class="kbd">Ctrl+1</span></div>
+          <div class="sc-row"><span>Toggle grid</span><span class="kbd">Ctrl+'</span></div>
+          <div class="sc-row"><span>Toggle snapping</span><span class="kbd">Ctrl+Shift+G</span></div>
+          <div class="sc-row"><span>Preview mode</span><span class="kbd">Ctrl+P</span></div>
+          <div class="sc-row"><span>Edit while previewing</span><span class="kbd">Ctrl+E</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SAVE-PROJECT DIALOG ===== -->
+  <div id="save-modal" class="hidden">
+    <div class="sc-backdrop"></div>
+    <div class="save-sheet">
+      <header>
+        <span>Save project</span>
+        <button class="sc-close" id="btn-save-close" title="Close (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="save-body">
+        <div class="save-lbl">Project name</div>
+        <input type="text" id="save-name-input" maxlength="64" autocomplete="off" spellcheck="false">
+        <div class="save-hint">Saved as a .ptrn file. A new name also renames the current tab; later Ctrl+S saves into this file.</div>
+        <div class="save-actions">
+          <button class="save-btn secondary" id="btn-save-cancel">Cancel</button>
+          <button class="save-btn primary" id="btn-save-ok">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== MENU POPOVER ===== -->
   <div id="menu-popover" class="hidden">
     <div class="menu-item" data-action="new-artboard"><span class="menu-label">New artboard</span><span class="shortcut">Ctrl+Alt+N</span></div>
     <div class="menu-item" data-action="new-project"><span class="menu-label">New project (close current)</span></div>
     <div class="menu-divider"></div>
-    <div class="menu-item" data-action="save"><span class="menu-label">Save project (.pattern)</span><span class="shortcut">Ctrl+S</span></div>
+    <div class="menu-item" data-action="save"><span class="menu-label">Save project (.ptrn)</span><span class="shortcut">Ctrl+S</span></div>
+    <div class="menu-item" data-action="save-as"><span class="menu-label">Save project as…</span><span class="shortcut">Ctrl+Shift+S</span></div>
     <div class="menu-item" data-action="open"><span class="menu-label">Open project…</span><span class="shortcut">Ctrl+O</span></div>
     <div class="menu-item" data-action="autosave" id="menu-autosave"><span class="menu-label"><span class="menu-check"></span>Autosave to browser</span></div>
     <div class="menu-divider"></div>
@@ -141,18 +257,18 @@
     <div class="gp-row">
       <span class="gp-lbl">Size</span>
       <span class="gp-inputs">
-        <span class="sz-field" data-prefix="W"><input type="number" id="input-canvas-w" value="400" min="32" max="2048" title="Canvas width (px)"></span>
+        <span class="sz-field" data-prefix="W"><input type="text" inputmode="decimal" autocomplete="off" id="input-canvas-w" value="400" min="32" max="2048" title="Canvas width (px)"></span>
         <button class="tb-lock" id="btn-canvas-lock" title="Lock canvas aspect ratio">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
         </button>
-        <span class="sz-field" data-prefix="H"><input type="number" id="input-canvas-h" value="400" min="32" max="2048" title="Canvas height (px)"></span>
+        <span class="sz-field" data-prefix="H"><input type="text" inputmode="decimal" autocomplete="off" id="input-canvas-h" value="400" min="32" max="2048" title="Canvas height (px)"></span>
       </span>
     </div>
     <div class="gp-row">
       <span class="gp-lbl">Background</span>
       <span class="gp-inputs">
         <label class="bg-color-btn small"><input type="color" id="canvas-bg-pick" value="#ffffff"></label>
-        <input type="number" id="input-canvas-bg-alpha" value="100" min="0" max="100" class="gp-num" title="Background opacity — 0% is fully transparent">
+        <input type="text" inputmode="decimal" autocomplete="off" id="input-canvas-bg-alpha" value="100" min="0" max="100" class="gp-num" title="Background opacity — 0% is fully transparent">
         <span class="gp-x">%</span>
       </span>
     </div>
@@ -170,9 +286,9 @@
     <div class="gp-row">
       <span class="gp-lbl">Size</span>
       <span class="gp-inputs">
-        <span class="sz-field" data-prefix="W"><input type="number" id="gp-size-w" min="4" max="512" title="Grid cell width (px)"></span>
+        <span class="sz-field" data-prefix="W"><input type="text" inputmode="decimal" autocomplete="off" id="gp-size-w" min="4" max="512" title="Grid cell width (px). Math works: 10+20, 50% = half the canvas width"></span>
         <span class="gp-x">×</span>
-        <span class="sz-field" data-prefix="H"><input type="number" id="gp-size-h" min="4" max="512" title="Grid cell height (px)"></span>
+        <span class="sz-field" data-prefix="H"><input type="text" inputmode="decimal" autocomplete="off" id="gp-size-h" min="4" max="512" title="Grid cell height (px). Math works: 10+20, 50% = half the canvas height"></span>
       </span>
     </div>
     <div class="gp-row" id="gp-row-style" data-gp="style">
@@ -291,14 +407,15 @@
 </div>
 
 <input type="file" id="file-input" multiple accept="image/*" hidden>
-<input type="file" id="project-input" accept=".pattern,.zip,application/zip,application/octet-stream" hidden>
+<input type="file" id="project-input" accept=".ptrn,.pattern,.zip,application/zip,application/octet-stream" hidden>
 
-<script src="app.js"></script>
+  <script src="app.js"></script>
   <script type="module">
-    // Регистрация service worker и установка PWA — общий модуль каталога.
+    // Регистрация service worker'а и установка PWA — общий модуль каталога.
     import { registerServiceWorker, createInstallController, showToast } from '../../shared/pwa.js';
     registerServiceWorker({ onUpdate: () => showToast('Обновление готово — перезагрузите страницу') });
     createInstallController(document.getElementById('install-btn'));
   </script>
+
 </body>
 </html>

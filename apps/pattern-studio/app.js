@@ -1,5 +1,5 @@
 "use strict";
-/* Pattern Studio 9 — single-file build (pattern-studio-17), extracted for caching */
+/* Pattern Studio 9 — single-file build (pattern-studio-21), extracted for caching */
 /* =====================================================================
    Pattern Studio 9 — performance refactor
    Modules: AssetManager · ProjectStorage (JSZip) · SeamlessCanvasRenderer
@@ -18,6 +18,7 @@ function $(id) { return document.getElementById(id); }
 
 const dom = {
   app: $("app"), menuPopover: $("menu-popover"), viewPopover: $("view-popover"),
+  helpPopover: $("help-popover"), shortcutsModal: $("shortcuts-modal"),
   btnUndo: $("btn-undo"), btnRedo: $("btn-redo"),
   previewIcon: $("preview-icon"), previewLabel: $("preview-label"),
   layersList: $("layers-list"), layerCount: $("layer-count"),
@@ -37,7 +38,9 @@ const dom = {
   inputWidth: $("input-width"), inputHeight: $("input-height"),
   inputRotation: $("input-rotation"), inputOpacity: $("input-opacity"),
   guideProps: $("guide-props"), guidePosField: $("guide-pos-field"), inputGuidePos: $("input-guide-pos"),
+  alignProps: $("align-props"),
   contextMenu: $("context-menu"),
+  saveModal: $("save-modal"), saveNameInput: $("save-name-input"),
   btnLock: $("btn-lock"), inputCanvasW: $("input-canvas-w"), inputCanvasH: $("input-canvas-h"),
   btnCanvasLock: $("btn-canvas-lock"), bgPick: $("canvas-bg-pick"), inputBgAlpha: $("input-canvas-bg-alpha"),
   tabsBar: $("tabs-bar"), layerControls: $("layer-controls"),
@@ -74,6 +77,7 @@ const state = {
   interaction: null, spaceDown: false, proportionalLock: false, canvasRatioLock: false,
   groupBox: null,   // multi-selection transform frame { key, cx, cy, w, h, rot } — survives rotation
   previewEditable: true, autosaveEnabled: true,
+  projectFileName: null,   // base name of the saved .ptrn file; null = never saved (new project)
   theme: "system", sidebarCollapsed: false,
   grid: { visible: false, snapEnabled: false, sizeW: 50, sizeH: 50, style: "lines", emphasizeAxes: true, color: "#9e9e9e" },
   guides: { color: "#18a0ff", snapEnabled: true },     // guide line color + snapping layers to guides
@@ -268,7 +272,7 @@ const MiniZip = (() => {
 })();
 
 /* =====================================================================
-   MODULE: ProjectStorage — binary project format (.pattern = ZIP archive)
+   MODULE: ProjectStorage — binary project format (.ptrn = ZIP archive)
    archive: project.json (light metadata, layers reference assetId)
             images/<assetId><ext> (raw blobs, no Base64 encoding)
    Uses JSZip when available (CDN), falls back to embedded MiniZip.
@@ -324,13 +328,64 @@ const ProjectStorage = (() => {
       ...records.map(a => ({ name: "images/" + a.id + extFor(a.type), data: a.blob }))];
     return await MiniZip.build(files);
   }
-  async function saveProjectToFile() {
+  /* Saved file name = the ACTIVE TAB's name (what the user sees on the tab),
+     not a generic dated name. Forbidden filename characters are replaced,
+     the result is trimmed and de-dotted (trailing dots/spaces break Windows);
+     an empty/unusable name falls back to "pattern". */
+  function sanitizeFileNameBase(name) {
+    return (String(name || ""))
+      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/[\s.]+$/, "")
+      .trim()
+      .slice(0, 64);
+  }
+  function fileNameBase() {
+    const ab = getActiveArtboard();
+    return sanitizeFileNameBase((ab && ab.name) || "") || "pattern";
+  }
+  async function saveProjectToFile(nameBase) {   // nameBase: fixed project name (Save As / quick save)
     const blob = await buildZipBlob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = "pattern-" + new Date().toISOString().slice(0, 10) + ".pattern";
+    a.href = url; a.download = (nameBase || fileNameBase()) + ".ptrn";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  /* ---- Unsaved-changes tracking: a tab shows a dot while its artboard differs
+     from the last state SAVED TO A FILE. The comparison is a deterministic
+     content signature (no ids-of-the-moment, no zoom/pan — view state lives
+     only in memory). Autosave-to-browser is NOT a file save and never
+     clears the dots. */
+  let savedSigs = null;              // { artboardId: signature } at the last file save/open
+  const dirtyTabs = new Set();       // artboard ids with unsaved changes
+  let structuralDirty = false;       // a saved artboard was deleted/its set changed
+  function artboardSig(ab) {
+    return JSON.stringify([
+      ab.name, ab.canvasSize.width, ab.canvasSize.height, ab.backgroundColor, ab.bgAlpha, !!ab.previewMode,
+      ab.layers.map(l => [l.assetId, l.name, l.x, l.y, l.width, l.height, l.rotation, l.opacity, l.visible, l.flipH, l.flipV, l.locked]),
+      (ab.guides || []).map(g => [g.type, g.pos]),
+    ]);
+  }
+  function recomputeDirty() {
+    const next = new Set();
+    if (savedSigs) {
+      // structural change: an artboard that IS in the saved file is gone
+      // (tab closed) -> the whole project differs from the file
+      structuralDirty = Object.keys(savedSigs).some(id => !state.artboards.some(ab => ab.id === id));
+      state.artboards.forEach(ab => {
+        if (structuralDirty || savedSigs[ab.id] !== artboardSig(ab)) next.add(ab.id);
+      });
+    }
+    const changed = next.size !== dirtyTabs.size || [...next].some(id => !dirtyTabs.has(id));
+    dirtyTabs.clear(); next.forEach(id => dirtyTabs.add(id));
+    if (changed && typeof renderTabs === "function") renderTabs();   // dots live on the tabs
+  }
+  function markFileSaved() {          // baseline = the current content (file save / open / fresh boot)
+    savedSigs = {};
+    state.artboards.forEach(ab => { savedSigs[ab.id] = artboardSig(ab); });
+    recomputeDirty();
   }
 
   /* ---- Import: unzip, read project.json, decode images straight to Blob ---- */
@@ -384,6 +439,7 @@ const ProjectStorage = (() => {
   }
   let autosaveTimer = null;
   function scheduleAutosave() {
+    recomputeDirty();               // tab dots / close prompt work even with autosave OFF
     if (!state.autosaveEnabled) return;
     clearTimeout(autosaveTimer);
     autosaveTimer = setTimeout(() => { autosaveNow().catch(() => {}); }, 800);
@@ -428,7 +484,9 @@ const ProjectStorage = (() => {
   }
 
   return { metaJSON, usedAssets, buildZipBlob, saveProjectToFile, readProjectFile, applyProject,
-           scheduleAutosave, autosaveNow, restoreAutosave, clearAutosave };
+           scheduleAutosave, autosaveNow, restoreAutosave, clearAutosave,
+           sanitizeFileNameBase, markFileSaved, isTabDirty: (id) => dirtyTabs.has(id),
+           anyDirty: () => dirtyTabs.size > 0 || structuralDirty };
 })();
 
 /* =====================================================================
@@ -720,6 +778,17 @@ function bringToFront() { moveLayersZ("top"); }
 function sendToBack() { moveLayersZ("bottom"); }
 
 /* ============================== PROJECT FILES ============================== */
+/* Ctrl+S: a NEVER-SAVED project first opens the save dialog (name it once);
+   afterwards every Ctrl+S silently re-saves into that same file. */
+function smartSaveProject() {
+  if (state.projectFileName) saveProjectAs(state.projectFileName);
+  else openSaveDialog();
+}
+async function saveProjectAs(nameBase) {
+  await ProjectStorage.saveProjectToFile(nameBase);
+  state.projectFileName = nameBase;
+  ProjectStorage.markFileSaved();   // baseline = what is now on disk
+}
 async function openProjectFile(file) {
   try {
     const meta = await ProjectStorage.readProjectFile(file);  // decodes images/ -> assets
@@ -728,6 +797,9 @@ async function openProjectFile(file) {
     History.clear(); History.checkpoint();
     refreshAll();
     requestAnimationFrame(() => zoomToFit());
+    // The opened FILE becomes the current project: further Ctrl+S saves go into it.
+    state.projectFileName = ProjectStorage.sanitizeFileNameBase(file.name.replace(/\.(ptrn|pattern|zip)$/i, "")) || "pattern";
+    ProjectStorage.markFileSaved();
   } catch (err) { alert("Failed to open project: " + err.message); }
 }
 function newProject() {
@@ -740,6 +812,8 @@ function newProject() {
   History.clear(); History.checkpoint();
   refreshAll();
   requestAnimationFrame(() => zoomToFit());
+  state.projectFileName = null;   // fresh project -> the next Ctrl+S opens the save dialog
+  ProjectStorage.markFileSaved();
 }
 
 /* =====================================================================
@@ -1022,7 +1096,10 @@ const Rulers = (() => {
     g.clearRect(0, 0, w, h);
     const z = ab.zoom, pan = axis === "x" ? ab.pan.x : ab.pan.y;
     const len = axis === "x" ? w : h;
-    const worldStart = -pan / z, worldEnd = worldStart + len / z;
+    // The strip is offset by RS from the artboard corner (the corner square
+    // sits at 0,0), so a world point v lives at pan + v*z - RS INSIDE the
+    // strip. Without the -RS every tick sat 20px away from the canvas origin.
+    const worldStart = (RS - pan) / z, worldEnd = worldStart + len / z;
     const step = stepFor(z);
     const minor = step / 5;
     g.fillStyle = colors.text; g.strokeStyle = colors.tick;
@@ -1030,7 +1107,7 @@ const Rulers = (() => {
     g.font = "9px ui-monospace, SFMono-Regular, Menlo, monospace";
     const firstMinor = Math.floor(worldStart / minor) * minor;
     for (let v = firstMinor; v <= worldEnd + minor; v += minor) {
-      const p = pan + v * z;                  // strip-local screen px
+      const p = pan + v * z - RS;             // strip-local screen px
       if (p < -1 || p > len + 1) continue;
       const isMajor = Math.abs(v / step - Math.round(v / step)) < 1e-6;
       const isZero = Math.abs(v) < 1e-6;
@@ -1335,10 +1412,12 @@ function getGroupBox() {
   const key = groupKeyOf(sel.map(l => l.id));
   const prev = state.groupBox && state.groupBox.key === key ? state.groupBox : null;
   // A ROTATED frame is a remembered box (it must keep its own w/h/rot).
+  // A CTRL-SPREAD frame too: the layers don't fill it edge-to-edge (only the
+  // gaps scale), so an AABB rebuild would shrink it onto the layers.
   // An unrotated one is simply the CURRENT AABB of the layers — rebuilt from
   // the model every time, so moves, undo, nudge and reset can never leave
   // a stale cached frame behind.
-  if (prev && prev.rot !== 0) return prev;
+  if (prev && (prev.rot !== 0 || prev.spread)) return prev;
   const aabb = getGroupAABB(sel);
   const gb = { key, cx: aabb.x + aabb.width / 2, cy: aabb.y + aabb.height / 2, w: aabb.width, h: aabb.height, rot: 0 };
   state.groupBox = gb;
@@ -1668,10 +1747,12 @@ function onPointerMove(e) {
         if (start && l) { l.x = start.x + dx; l.y = start.y + dy; }
       });
       // A ROTATED group frame is a remembered box: move it by the FULL drag
-      // delta, ABSOLUTE from the drag start. (rot === 0 needs no help —
-      // getGroupBox rebuilds it from the current layer positions.)
+      // delta, ABSOLUTE from the drag start. Same for a CTRL-SPREAD frame
+      // (rot === 0 but remembered: the layers don't fill it edge-to-edge, so
+      // an AABB rebuild would snap it onto the layers). A plain rot === 0
+      // frame needs no help — getGroupBox rebuilds it from the layers.
       const gb = state.groupBox;
-      if (gb && gb.rot !== 0 && it.gbStart && gb.key === groupKeyOf(getTransformableLayers().map(l => l.id))) {
+      if (gb && (gb.rot !== 0 || gb.spread) && it.gbStart && gb.key === groupKeyOf(getTransformableLayers().map(l => l.id))) {
         gb.cx = it.gbStart.cx + dx;
         gb.cy = it.gbStart.cy + dy;
       }
@@ -1886,6 +1967,75 @@ function groupResize(e, it) {
   // SIGNED scale factors: sx < 0 / sy < 0 mirror the content in the frame axes.
   const sx = signX * newW / gs.w, sy = signY * newH / gs.h;
   const fDeg = gs.rot || 0;
+  // CTRL = SPREAD the layout: the LAYERS keep their size, flip and rotation —
+  // only the GAPS between them change, and the frame STAYS ON THE EXTREME
+  // layers: every gap scales by the SAME factor k = (newSize - sumWidths) /
+  // oldGaps, and layers are packed from one frame edge out. So the outermost
+  // layers keep hugging the frame edges no matter how far the frame is
+  // stretched (plain center-scaling made them drift off the edges). Corner
+  // handles lay out each axis independently; Ctrl+Shift keeps the proportions
+  // (the plain shiftKey check above covers it); Alt spreads from the center.
+  // Mirroring past the edge mirrors the LAYOUT order only, not layer content.
+  // Only the axes the handle moves (hx/hy) are re-laid out; the other axis
+  // keeps its old spacing (newSize == oldSize there).
+  const spread = e.ctrlKey || e.metaKey;
+  if (spread) {
+    // half-size of a layer PROJECTED onto the frame's local axes (handles
+    // layers rotated relative to the frame)
+    const halfIn = (ls, axis) => {
+      const dd = degToRad((ls.rotation || 0) - (gs.rot || 0));
+      const c = Math.abs(Math.cos(dd)), s2 = Math.abs(Math.sin(dd));
+      return axis === "x" ? ls.width / 2 * c + ls.height / 2 * s2
+                          : ls.width / 2 * s2 + ls.height / 2 * c;
+    };
+    const localOf = ls => {
+      const scx = ls.x + ls.width / 2, scy = ls.y + ls.height / 2;
+      const ox = scx - gs.cx, oy = scy - gs.cy;
+      return { lox: ox * cos + oy * sin, loy: -ox * sin + oy * cos };
+    };
+    // one axis of the layout: from old local centers to the packed spread
+    const relayout = (axis, active, size, sign) => {
+      const arr = it.layerStarts.map(ls => {
+        const l = getLayer(ls.id); if (!l) return null;
+        const lo = localOf(ls);
+        return { ls, lo: axis === "x" ? lo.lox : lo.loy, hw: halfIn(ls, axis) };
+      }).filter(Boolean);
+      if (!active || arr.length < 2) return arr;   // axis untouched by the handle
+      arr.sort((a, b) => a.lo - b.lo);
+      const sumW = arr.reduce((acc, t) => acc + t.hw * 2, 0);
+      const last = arr[arr.length - 1], first = arr[0];
+      const gaps0 = (last.lo + last.hw) - (first.lo - first.hw) - sumW;
+      const k = gaps0 > 1e-6 ? Math.max(0, (size - sumW) / gaps0) : 1;
+      let cursor = -size / 2;                      // pack from one frame edge
+      arr.forEach((t, i) => {
+        if (i > 0) cursor += ((t.lo - t.hw) - (arr[i - 1].lo + arr[i - 1].hw)) * k;
+        t.loNew = cursor + t.hw;
+        cursor += t.hw * 2;
+      });
+      if (sign < 0) arr.forEach(t => { t.loNew = -t.loNew; });   // mirrored drag
+      return arr;
+    };
+    const xArr = relayout("x", hx !== 0, newW, signX);
+    const yArr = relayout("y", hy !== 0, newH, signY);
+    it.layerStarts.forEach(ls => {
+      const l = getLayer(ls.id); if (!l) return;
+      const xT = xArr.find(t => t.ls === ls), yT = yArr.find(t => t.ls === ls);
+      const lox = xT.loNew !== undefined ? xT.loNew : xT.lo;
+      const loy = yT.loNew !== undefined ? yT.loNew : yT.lo;
+      const wxc = newCx + lox * cos - loy * sin, wyc = newCy + lox * sin + loy * cos;
+      l.x = wxc - ls.width / 2; l.y = wyc - ls.height / 2;
+      // Ctrl can be pressed MID-DRAG, after a plain-resize phase already scaled,
+      // flipped or rotated the layers. Spread must present the START geometry,
+      // or the layers keep their stretched sizes and the spread looks broken.
+      l.width = ls.width; l.height = ls.height;
+      l.flipH = !!ls.flipH; l.flipV = !!ls.flipV;
+      l.rotation = ls.rotation || 0;
+    });
+    const gb = state.groupBox;
+    if (gb && gb.key === gs.key) { gb.cx = newCx; gb.cy = newCy; gb.w = newW; gb.h = newH; gb.spread = true; }
+    Scheduler.mark({ canvas: true });
+    return;
+  }
   it.layerStarts.forEach(ls => {
     const l = getLayer(ls.id); if (!l) return;
     // scale the layer's center inside the frame's local axes
@@ -1907,7 +2057,7 @@ function groupResize(e, it) {
     l.flipH = fh; l.flipV = fv; l.rotation = normalizeAngle(rr);
   });
   const gb = state.groupBox;
-  if (gb && gb.key === gs.key) { gb.cx = newCx; gb.cy = newCy; gb.w = newW; gb.h = newH; }
+  if (gb && gb.key === gs.key) { gb.cx = newCx; gb.cy = newCy; gb.w = newW; gb.h = newH; gb.spread = spread; }
   Scheduler.mark({ canvas: true });
 }
 
@@ -2038,10 +2188,16 @@ function renderTabs() {
     name.className = "tab-name"; name.textContent = ab.name;
     name.title = ab.name + " (double-click to rename)";
     name.addEventListener("dblclick", (e) => { e.stopPropagation(); const n = prompt("Artboard name:", ab.name); if (n) renameArtboard(ab.id, n); });
+    tab.appendChild(name);
+    if (ProjectStorage.isTabDirty(ab.id)) {   // unsaved-changes dot on the tab
+      const dot = document.createElement("span");
+      dot.className = "tab-dot"; dot.title = "Unsaved changes (Ctrl+S to save)";
+      tab.appendChild(dot);
+    }
     const close = document.createElement("button");
     close.className = "tab-close"; close.textContent = "×"; close.title = "Close artboard";
     close.addEventListener("click", (e) => { e.stopPropagation(); closeArtboard(ab.id); });
-    tab.appendChild(name); tab.appendChild(close);
+    tab.appendChild(close);
     tab.addEventListener("click", () => switchArtboard(ab.id));
     dom.tabsBar.appendChild(tab);
   });
@@ -2055,6 +2211,8 @@ function updateToolbar() {
   dom.layerControls.classList.toggle("hidden", !hasSel && !guideSel);
   dom.layerControlsDivider.classList.toggle("hidden", !hasSel && !guideSel);
   dom.layerProps.classList.toggle("hidden", !hasSingle);
+  // Figma-style alignment toolbar — visible for a multi-selection (2+ layers)
+  dom.alignProps.classList.toggle("hidden", sel.length < 2);
   dom.guideProps.classList.toggle("hidden", !guideSel);
   $("btn-flip-h").disabled = !hasSel;
   $("btn-flip-v").disabled = !hasSel;
@@ -2208,8 +2366,9 @@ function applyViewUI() {
 function toggleGrid(visible) { state.grid.visible = visible !== undefined ? visible : !state.grid.visible; applyViewUI(); }
 function toggleSnap(enabled) { state.grid.snapEnabled = enabled !== undefined ? enabled : !state.grid.snapEnabled; applyViewUI(); }
 function applyGridSize() {
-  state.grid.sizeW = clamp(parseInt(dom.gpSizeW.value, 10) || 50, 4, 512);
-  state.grid.sizeH = clamp(parseInt(dom.gpSizeH.value, 10) || 50, 4, 512);
+  const ab = getActiveArtboard();   // "50%" in a grid-size field = half the canvas side
+  state.grid.sizeW = clamp(Math.round(evalNumericField(dom.gpSizeW.value, ab ? ab.canvasSize.width : 0) ?? state.grid.sizeW), 4, 512);
+  state.grid.sizeH = clamp(Math.round(evalNumericField(dom.gpSizeH.value, ab ? ab.canvasSize.height : 0) ?? state.grid.sizeH), 4, 512);
   dom.gpSizeW.value = state.grid.sizeW; dom.gpSizeH.value = state.grid.sizeH;
   applyViewUI();
 }
@@ -2245,11 +2404,191 @@ function applyActionToSelected(fn) {
 }
 function actFlipH() { applyActionToSelected(l => { l.flipH = !l.flipH; }); }
 function actFlipV() { applyActionToSelected(l => { l.flipV = !l.flipV; }); }
+
+/* ==================== MULTI-SELECTION ALIGN / DISTRIBUTE ====================
+   Figma-style: alignment is measured on each layer's WORLD bounding box (the
+   axis-aligned box a rotated layer visually occupies) and targets the common
+   bounding box of the whole selection. Distribute puts equal GAPS between the
+   neighboring boxes along the axis; the two extreme layers stay in place.
+   Locked layers are skipped. */
+function layerWorldAABB(l) {
+  const r = degToRad(l.rotation || 0), c = Math.cos(r), s = Math.sin(r);
+  const hw = Math.abs(l.width / 2 * c) + Math.abs(l.height / 2 * s);
+  const hh = Math.abs(l.width / 2 * s) + Math.abs(l.height / 2 * c);
+  const cx = l.x + l.width / 2, cy = l.y + l.height / 2;
+  return { left: cx - hw, right: cx + hw, top: cy - hh, bottom: cy + hh, cx, cy, hw, hh };
+}
+function alignAction(mode) {
+  const sel = getSelectedLayers().filter(l => !l.locked);
+  if (sel.length < 2) return;
+  History.checkpoint();
+  const boxes = sel.map(layerWorldAABB);
+  if (mode === "distribute") {
+    smartDistribute(sel, boxes);
+  } else {
+    const gl = Math.min(...boxes.map(b => b.left)), gr = Math.max(...boxes.map(b => b.right));
+    const gt = Math.min(...boxes.map(b => b.top)), gb2 = Math.max(...boxes.map(b => b.bottom));
+    sel.forEach((l, i) => {
+      const b = boxes[i];
+      if (mode === "left") l.x += gl + b.hw - b.cx;
+      else if (mode === "right") l.x += gr - b.hw - b.cx;
+      else if (mode === "centerX") l.x += (gl + gr) / 2 - b.cx;
+      else if (mode === "top") l.y += gt + b.hh - b.cy;
+      else if (mode === "bottom") l.y += gb2 - b.hh - b.cy;
+      else if (mode === "centerY") l.y += (gt + gb2) / 2 - b.cy;
+    });
+  }
+  // Keep the group frame's remembered rotation: dropping the cache rebuilds it
+  // unrotated, so restore prevRot on the fresh box after the relayout.
+  const prevRot = (state.groupBox && state.groupBox.rot) || 0;
+  state.groupBox = null;   // the group frame is rebuilt from the new layout
+  Scheduler.mark({ canvas: true });
+  renderAfterSelectionChange();
+  if (prevRot) {
+    const g = getGroupBox();
+    if (g) { g.rot = prevRot; state.groupBox = g; }
+  }
+  updateToolbar();
+  ProjectStorage.scheduleAutosave();
+}
+/* Figma's tidy-up: when the selection spreads mostly along ONE axis, the gaps
+   are evened out along that axis. When layers are scattered in BOTH axes, they
+   form a grid: rows of items with equal gaps inside each row, equal gaps
+   between rows, and rows centered on the common bounding box. */
+function smartDistribute(sel, boxes) {
+  const cxs = boxes.map(b => b.cx), cys = boxes.map(b => b.cy);
+  const spreadX = Math.max(...cxs) - Math.min(...cxs);
+  const spreadY = Math.max(...cys) - Math.min(...cys);
+  const bothAxes = spreadX > 8 && spreadY > 8 &&
+    Math.min(spreadX, spreadY) > 0.35 * Math.max(spreadX, spreadY);
+  if (!bothAxes) {
+    distributeSelection(sel, boxes, spreadX >= spreadY ? "x" : "y");
+    return;
+  }
+  tidyUpGrid(sel, boxes);
+}
+function tidyUpGrid(sel, boxes) {
+  // 1) rows = groups of boxes whose vertical ranges overlap
+  const order = sel.map((_, i) => i).sort((a, b) => boxes[a].cy - boxes[b].cy);
+  const rows = [];
+  order.forEach(i => {
+    const b = boxes[i];
+    let row = rows.find(r => {
+      const top = Math.min(...r.map(j => boxes[j].top));
+      const bottom = Math.max(...r.map(j => boxes[j].bottom));
+      return Math.min(b.bottom, bottom) > Math.max(b.top, top);
+    });
+    if (!row) { row = []; rows.push(row); }
+    row.push(i);
+  });
+  // 2) ONE unified gap for the whole grid — the smallest natural gap found
+  //    inside the rows and between the rows — so the result reads as a grid.
+  const rowNatural = rows.map(r => {
+    if (r.length < 2) return Infinity;
+    const span = Math.max(...r.map(i => boxes[i].right)) - Math.min(...r.map(i => boxes[i].left));
+    const w = r.reduce((s, i) => s + (boxes[i].right - boxes[i].left), 0);
+    return (span - w) / (r.length - 1);
+  });
+  const rowH = rows.map(r => Math.max(...r.map(i => boxes[i].bottom)) - Math.min(...r.map(i => boxes[i].top)));
+  const totalH = rowH.reduce((a, b) => a + b, 0);
+  const spanY = Math.max(...boxes.map(b => b.bottom)) - Math.min(...boxes.map(b => b.top));
+  const naturalY = rows.length >= 2 ? (spanY - totalH) / (rows.length - 1) : Infinity;
+  const gap = Math.max(0, Math.min(naturalY, ...rowNatural));
+  // 3) lay each row out with the unified gap, centered on its old center
+  rows.forEach((r, k) => {
+    const left0 = Math.min(...r.map(i => boxes[i].left)), right0 = Math.max(...r.map(i => boxes[i].right));
+    const center = (left0 + right0) / 2;
+    const w = r.reduce((s, i) => s + (boxes[i].right - boxes[i].left), 0);
+    let cursor = center - (w + gap * (r.length - 1)) / 2;
+    r.forEach(i => {
+      const b = boxes[i];
+      sel[i].x += (cursor + (b.right - b.left) / 2) - b.cx;
+      cursor += (b.right - b.left) + gap;
+    });
+  });
+  // 4) stack the rows with the same gap, centered on the old vertical center
+  const cyBefore = (Math.min(...boxes.map(b => b.top)) + Math.max(...boxes.map(b => b.bottom))) / 2;
+  let yCursor = cyBefore - (totalH + gap * (rows.length - 1)) / 2;
+  rows.forEach((r, k) => {
+    const top = Math.min(...r.map(i => boxes[i].top));   // y not touched in step 3
+    const dy = yCursor - top;
+    r.forEach(i => { sel[i].y += dy; });
+    yCursor += rowH[k] + gap;
+  });
+}
+function distributeSelection(sel, boxes, axis) {
+  const horiz = axis === "x";
+  const order = sel.map((_, i) => i).sort((a, b) => boxes[a][horiz ? "cx" : "cy"] - boxes[b][horiz ? "cx" : "cy"]);
+  const startEdge = boxes[order[0]][horiz ? "left" : "top"];
+  const endEdge = boxes[order[order.length - 1]][horiz ? "right" : "bottom"];
+  const sizes = order.reduce((s, i) => s + (horiz ? boxes[i].right - boxes[i].left : boxes[i].bottom - boxes[i].top), 0);
+  const gap = (endEdge - startEdge - sizes) / (order.length - 1);   // equal spacing between neighbors
+  let cursor = startEdge;
+  order.forEach(i => {
+    const l = sel[i], b = boxes[i];
+    if (horiz) { l.x += cursor + b.hw - b.cx; cursor += (b.right - b.left) + gap; }
+    else { l.y += cursor + b.hh - b.cy; cursor += (b.bottom - b.top) + gap; }
+  });
+}
+/* Numeric fields accept MATH, not just plain numbers: "10+20" -> 30,
+   "(100+50)/2" -> 75. A number with a trailing % resolves to that percent of
+   the CANVAS side the field belongs to: "50%" in a WIDTH-ish field (layer W,
+   grid W, vertical guide pos) = half the canvas width; "50%+10" computes the
+   pixels first, then does the arithmetic. Fields with no canvas side
+   (rotation, opacity, bg alpha, canvas size) accept pure arithmetic; a bare
+   "50%" there keeps the old parseFloat leniency (just 50).
+   Safe recursive-descent parser — NO eval(), junk characters reject. */
+function evalNumericField(raw, base) {
+  let s = String(raw == null ? "" : raw).trim().replace(/,/g, ".");   // comma decimals too
+  if (!s) return null;
+  const hasPct = s.includes("%");
+  if (hasPct) {
+    const bare = s.match(/^(\d+(?:\.\d+)?)\s*%$/);   // whole input is one N%
+    if (bare && !(base > 0)) return parseFloat(bare[1]);
+    if (!(base > 0)) return null;
+    s = s.replace(/(\d+(?:\.\d+)?)\s*%/g, (_, n) => "(" + (parseFloat(n) / 100 * base) + ")");
+    if (s.includes("%")) return null;
+  }
+  const toks = s.match(/(?:\d+(?:\.\d+)?|\.\d+)|[+\-*/()]/g);
+  if (!toks || toks.join("") !== s.replace(/\s+/g, "")) return null;   // junk -> reject
+  let i = 0;
+  const peek = () => toks[i], next = () => toks[i++];
+  function parseExpr() {
+    let v = parseTerm();
+    while (peek() === "+" || peek() === "-") { const op = next(), r = parseTerm(); v = op === "+" ? v + r : v - r; }
+    return v;
+  }
+  function parseTerm() {
+    let v = parseUnary();
+    while (peek() === "*" || peek() === "/") { const op = next(), r = parseUnary(); if (!isFinite(r) || (op === "/" && r === 0)) return NaN; v = op === "*" ? v * r : v / r; }
+    return v;
+  }
+  function parseUnary() {
+    if (peek() === "-") { next(); return -parseUnary(); }
+    if (peek() === "+") { next(); return parseUnary(); }
+    return parseAtom();
+  }
+  function parseAtom() {
+    if (peek() === "(") {
+      next();
+      const v = parseExpr();
+      if (peek() !== ")") { i = toks.length + 1; return NaN; }   // unbalanced
+      next();
+      return v;
+    }
+    const t = next();
+    return t !== undefined && /^\d|\./.test(t) ? parseFloat(t) : NaN;
+  }
+  const v = parseExpr();
+  return i === toks.length && isFinite(v) ? v : null;
+}
 /* Layer W/H input commit — ONE function for both axes (proportional lock aware). */
 function applyLayerSize(axis) {
   const l = getSelectedLayers()[0]; if (!l || l.locked) return;
+  const ab = getActiveArtboard();
   const inp = axis === "w" ? dom.inputWidth : dom.inputHeight;
-  const v = parseFloat(inp.value); if (!isFinite(v) || v < 1) return;
+  const v = evalNumericField(inp.value, ab ? (axis === "w" ? ab.canvasSize.width : ab.canvasSize.height) : 0);
+  if (v == null || v < 1) { inp.value = Math.round(axis === "w" ? l.width : l.height); return; }   // junk -> revert to current
   History.checkpoint();
   if (axis === "w") updateLayer(l.id, state.proportionalLock
     ? { width: v, height: Math.max(1, Math.round(v * (l.height / l.width))) }
@@ -2258,34 +2597,44 @@ function applyLayerSize(axis) {
     ? { height: v, width: Math.max(1, Math.round(v * (l.width / l.height))) }
     : { height: v });
   updateToolbar();
+  // Write the RESULT back into the fields: the input keeps focus after Enter,
+  // so updateToolbar's activeElement guard would leave "10+20" in the box.
+  dom.inputWidth.value = Math.round(l.width);
+  dom.inputHeight.value = Math.round(l.height);
 }
 function applyRotationFromInput() {
   const l = getSelectedLayers()[0]; if (!l) return;
-  const v = parseFloat(dom.inputRotation.value); if (!isFinite(v)) return;
+  const v = evalNumericField(dom.inputRotation.value);
+  if (v == null) { dom.inputRotation.value = Math.round(l.rotation); return; }
   History.checkpoint(); updateLayer(l.id, { rotation: normalizeAngle(v) });
   updateToolbar();
+  dom.inputRotation.value = Math.round(l.rotation);
 }
 function applyOpacityFromInput() {
   const l = getSelectedLayers()[0]; if (!l) return;
-  const v = parseFloat(dom.inputOpacity.value); if (!isFinite(v)) return;
+  const v = evalNumericField(dom.inputOpacity.value);
+  if (v == null) { dom.inputOpacity.value = Math.round(l.opacity * 100); return; }
   History.checkpoint(); updateLayer(l.id, { opacity: clamp(v, 0, 100) / 100 });
   updateToolbar();
+  dom.inputOpacity.value = Math.round(l.opacity * 100);
 }
 /* Selected guide: its offset from the canvas origin (X for vertical, Y for horizontal). */
 function applyGuidePosFromInput() {
   const ab = getActiveArtboard(); if (!ab) return;
   const g = (ab.guides || []).find(x => x.id === state.selectedGuideId); if (!g) return;
-  const v = parseFloat(dom.inputGuidePos.value); if (!isFinite(v)) return;
+  const v = evalNumericField(dom.inputGuidePos.value, g.type === "v" ? ab.canvasSize.width : ab.canvasSize.height);
+  if (v == null) { dom.inputGuidePos.value = Math.round(g.pos); return; }
   History.checkpoint();
   g.pos = clamp(Math.round(v), 0, g.type === "v" ? ab.canvasSize.width : ab.canvasSize.height);
   Guides.update();
   ProjectStorage.scheduleAutosave();
   updateToolbar();
+  dom.inputGuidePos.value = g.pos;   // the input keeps focus after Enter
 }
 function applyCanvasSize(sourceId) {
   const ab = getActiveArtboard(); if (!ab) return;
-  let w = clamp(parseInt(dom.inputCanvasW.value, 10) || ab.canvasSize.width, 32, 2048);
-  let h = clamp(parseInt(dom.inputCanvasH.value, 10) || ab.canvasSize.height, 32, 2048);
+  let w = clamp(Math.round(evalNumericField(dom.inputCanvasW.value) ?? ab.canvasSize.width), 32, 2048);
+  let h = clamp(Math.round(evalNumericField(dom.inputCanvasH.value) ?? ab.canvasSize.height), 32, 2048);
   if (state.canvasRatioLock) {                 // keep W:H when one side is edited
     const ratio = ab.canvasSize.height / ab.canvasSize.width;
     if (sourceId === "input-canvas-w") h = Math.round(w * ratio);
@@ -2303,22 +2652,54 @@ function applyCanvasSize(sourceId) {
 /* ============================== POPOVERS / MENU ============================== */
 /* Only ONE popover can be open: each open closes the other. The popovers also
    close when the window itself loses focus (switching apps/tabs). */
+/* Keep a popover inside the viewport: on narrow phones the trigger sits near
+   the right edge, so anchor from the LEFT but never past innerWidth - width. */
+function placePopover(el, btn, minWidth) {
+  const rect = btn.getBoundingClientRect();
+  el.style.top = (rect.bottom + 4) + "px";
+  el.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - minWidth - 8)) + "px";
+}
 function openMenu() {
   closeViewPopover();
-  const btn = $("btn-menu");
-  const rect = btn.getBoundingClientRect();
-  dom.menuPopover.style.top = (rect.bottom + 4) + "px";
-  dom.menuPopover.style.left = rect.left + "px";
+  placePopover(dom.menuPopover, $("btn-menu"), 240);
   dom.menuPopover.classList.remove("hidden");
   History.updateUndoMenu();
   $("menu-autosave").classList.toggle("checked", state.autosaveEnabled);
 }
 function closeMenu() { dom.menuPopover.classList.add("hidden"); }
+function openHelpPopover() {
+  closeMenu(); closeViewPopover();
+  placePopover(dom.helpPopover, $("btn-help"), 240);
+  dom.helpPopover.classList.remove("hidden");
+}
+function closeHelpPopover() { dom.helpPopover.classList.add("hidden"); }
+function openShortcutsModal() {
+  dom.shortcutsModal.classList.remove("hidden");
+}
+function closeShortcutsModal() {
+  dom.shortcutsModal.classList.add("hidden");
+}
+/* ---- Save-project dialog (first Ctrl+S on a new project, and Ctrl+Shift+S).
+   A different name RENAMES the active tab, then the project is saved under it
+   and every later Ctrl+S goes into that file silently. */
+function openSaveDialog() {
+  const ab = getActiveArtboard();
+  dom.saveNameInput.value = state.projectFileName || (ab ? ab.name : "pattern");
+  dom.saveModal.classList.remove("hidden");
+  dom.saveNameInput.focus(); dom.saveNameInput.select();
+}
+function closeSaveDialog() { dom.saveModal.classList.add("hidden"); }
+async function confirmSaveDialog() {
+  const name = ProjectStorage.sanitizeFileNameBase(dom.saveNameInput.value);
+  if (!name) { dom.saveNameInput.select(); return; }   // empty after sanitize -> stay open
+  closeSaveDialog();
+  const ab = getActiveArtboard();
+  if (ab && name !== ab.name) renameArtboard(ab.id, name);   // the tab follows the project name
+  await saveProjectAs(name);
+}
 function openViewPopover() {
   closeMenu();
-  const rect = dom.btnView.getBoundingClientRect();
-  dom.viewPopover.style.top = (rect.bottom + 4) + "px";
-  dom.viewPopover.style.left = Math.min(rect.left, window.innerWidth - 270) + "px";
+  placePopover(dom.viewPopover, dom.btnView, 250);
   applyViewUI();
   dom.viewPopover.classList.remove("hidden");
 }
@@ -2350,12 +2731,13 @@ function handleContextAction(action) {
   else if (action === "duplicate") duplicateSelected();
   else if (action === "delete") deleteSelected();
 }
-function closeAllPopovers() { closeMenu(); closeViewPopover(); closeContextMenu(); }
+function closeAllPopovers() { closeMenu(); closeViewPopover(); closeHelpPopover(); closeContextMenu(); }
 function handleMenuAction(action) {
   switch (action) {
     case "new-artboard": addArtboard(); break;
     case "new-project": newProject(); break;
-    case "save": ProjectStorage.saveProjectToFile(); break;
+    case "save": smartSaveProject(); break;
+    case "save-as": openSaveDialog(); break;
     case "open": dom.projectInput.click(); break;
     case "export": { const ab = getActiveArtboard(); if (ab) Renderer.exportPNG(ab); break; }
     case "undo": History.undo(); break;
@@ -2511,7 +2893,7 @@ function setupScrubbableInputs() {
     scrub: (v) => { const ab = getActiveArtboard(); if (!ab) return; ab.bgAlpha = clamp(v, 0, 100); Scheduler.mark({ canvas: true, preview: true }); },
     commit: () => {
       const ab = getActiveArtboard(); if (!ab) return;
-      const v = clamp(parseFloat(dom.inputBgAlpha.value) || 0, 0, 100);
+      const v = clamp(evalNumericField(dom.inputBgAlpha.value) ?? 0, 0, 100);
       History.checkpoint();
       ab.bgAlpha = v; dom.inputBgAlpha.value = Math.round(v);
       Scheduler.mark({ canvas: true, preview: true });
@@ -2534,45 +2916,60 @@ function setupScrubbableInputs() {
 /* ============================== KEYBOARD ============================== */
 function handleKeyDown(e) {
   const mod = e.ctrlKey || e.metaKey;
-  // Global app shortcuts — every one calls preventDefault() so the browser
-  // never acts on them (bookmarks, print, reset zoom, first tab, ...).
-  if (mod && e.altKey && !e.shiftKey && (e.key === "n" || e.key === "N")) { e.preventDefault(); addArtboard(); return; }
-  if (mod && !e.shiftKey && !e.altKey && (e.key === "s" || e.key === "S")) { e.preventDefault(); ProjectStorage.saveProjectToFile(); return; }
-  if (mod && !e.shiftKey && !e.altKey && (e.key === "o" || e.key === "O")) { e.preventDefault(); dom.projectInput.click(); return; }
-  if (mod && e.shiftKey && !e.altKey && (e.key === "e" || e.key === "E")) { e.preventDefault(); const ab = getActiveArtboard(); if (ab) Renderer.exportPNG(ab); return; }
-  if (mod && !e.altKey && (e.key === "z" || e.key === "Z")) { e.preventDefault(); if (e.shiftKey) History.redo(); else History.undo(); return; }
-  if (mod && !e.shiftKey && !e.altKey && (e.key === "y" || e.key === "Y")) { e.preventDefault(); History.redo(); return; }
-  if (mod && !e.shiftKey && !e.altKey && (e.key === "p" || e.key === "P")) { e.preventDefault(); togglePreviewMode(); return; }
-  if (mod && !e.shiftKey && !e.altKey && (e.key === "e" || e.key === "E")) { e.preventDefault(); togglePreviewEditable(); return; }
-  if (mod && !e.shiftKey && !e.altKey && (e.key === "d" || e.key === "D")) { e.preventDefault(); duplicateSelected(); return; }
-  if (mod && !e.shiftKey && !e.altKey && (e.key === "a" || e.key === "A")) { e.preventDefault(); selectAllLayers(); return; }
-  if (mod && e.shiftKey && !e.altKey && (e.key === "g" || e.key === "G")) { e.preventDefault(); toggleSnap(); return; }
-  if (mod && !e.shiftKey && !e.altKey && e.key === "'") { e.preventDefault(); toggleGrid(); return; }
-  if (mod && !e.altKey && (e.key === "0" || e.code === "Numpad0")) { e.preventDefault(); zoomToFit(); return; }               // fit to screen
-  if (mod && !e.altKey && (e.key === "1" || e.code === "Numpad1")) { e.preventDefault(); zoom100Centered(); return; }          // 100% + centered
+  // Global app shortcuts are matched by e.code — the PHYSICAL key — so they
+  // survive any keyboard layout (on Cyrillic the Z key reports e.key "я",
+  // which made every letter shortcut die until the layout was switched back).
+  // Every one calls preventDefault() so the browser never acts on them
+  // (bookmarks, print, reset zoom, first tab, ...).
+  if (mod && e.altKey && !e.shiftKey && e.code === "KeyN") { e.preventDefault(); addArtboard(); return; }
+  if (mod && !e.altKey && e.code === "KeyS") {
+    e.preventDefault();
+    if (e.shiftKey) openSaveDialog();   // Ctrl+Shift+S = Save As (rename the tab / retarget the file)
+    else smartSaveProject();            // Ctrl+S = dialog for a never-saved project, then silent saves
+    return;
+  }
+  if (mod && !e.shiftKey && !e.altKey && e.code === "KeyO") { e.preventDefault(); dom.projectInput.click(); return; }
+  if (mod && e.shiftKey && !e.altKey && e.code === "KeyE") { e.preventDefault(); const ab = getActiveArtboard(); if (ab) Renderer.exportPNG(ab); return; }
+  if (mod && !e.altKey && e.code === "KeyZ") { e.preventDefault(); if (e.shiftKey) History.redo(); else History.undo(); return; }
+  if (mod && !e.shiftKey && !e.altKey && e.code === "KeyY") { e.preventDefault(); History.redo(); return; }
+  if (mod && !e.shiftKey && !e.altKey && e.code === "KeyP") { e.preventDefault(); togglePreviewMode(); return; }
+  if (mod && !e.shiftKey && !e.altKey && e.code === "KeyE") { e.preventDefault(); togglePreviewEditable(); return; }
+  if (mod && !e.shiftKey && !e.altKey && e.code === "KeyD") { e.preventDefault(); duplicateSelected(); return; }
+  if (mod && !e.shiftKey && !e.altKey && e.code === "KeyA") { e.preventDefault(); selectAllLayers(); return; }
+  if (mod && e.shiftKey && !e.altKey && e.code === "KeyG") { e.preventDefault(); toggleSnap(); return; }
+  if (mod && !e.shiftKey && !e.altKey && e.code === "Quote") { e.preventDefault(); toggleGrid(); return; }
+  if (mod && !e.altKey && (e.code === "Digit0" || e.code === "Numpad0")) { e.preventDefault(); zoomToFit(); return; }        // fit to screen
+  if (mod && !e.altKey && (e.code === "Digit1" || e.code === "Numpad1")) { e.preventDefault(); zoom100Centered(); return; }  // 100% + centered
   if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
   if (e.code === "Space" && !state.spaceDown) { state.spaceDown = true; dom.artboardArea.classList.add("panning"); e.preventDefault(); return; }
-  if (e.key === "Delete" || e.key === "Backspace") {
+  if (e.code === "Slash" && !e.ctrlKey && !e.altKey && !e.metaKey) {   // shortcuts sheet ("?" on en / "?" keys on other layouts)
+    e.preventDefault();
+    if (dom.shortcutsModal.classList.contains("hidden")) openShortcutsModal(); else closeShortcutsModal();
+    return;
+  }
+  if (e.code === "Delete" || e.code === "Backspace") {
     if (state.selectedGuideId) { e.preventDefault(); deleteGuide(state.selectedGuideId); return; }
     if (state.selectedLayerIds.length > 0) { e.preventDefault(); deleteSelected(); }
     return;
   }
-  if (e.key === "Escape") {
+  if (e.code === "Escape") {
     e.preventDefault();
+    if (!dom.shortcutsModal.classList.contains("hidden")) { closeShortcutsModal(); return; }
+    if (!dom.saveModal.classList.contains("hidden")) { closeSaveDialog(); return; }
     if (state.selectedGuideId) { state.selectedGuideId = null; Guides.updateSelection(); return; }
     selectLayer(null); closeAllPopovers(); return;
   }
   // z-order: [ / ] = one step down / up, Ctrl+[ / Ctrl+] = to the very bottom / top
-  if (e.key === "[") { e.preventDefault(); if (mod) sendToBack(); else sendBackward(); return; }
-  if (e.key === "]") { e.preventDefault(); if (mod) bringToFront(); else bringForward(); return; }
+  if (e.code === "BracketLeft") { e.preventDefault(); if (mod) sendToBack(); else sendBackward(); return; }
+  if (e.code === "BracketRight") { e.preventDefault(); if (mod) bringToFront(); else bringForward(); return; }
   const sel = getTransformableLayers();   // arrow-key nudging skips locked layers
   if (sel.length > 0) {
     const step = e.shiftKey ? 10 : 1;
     let dx = 0, dy = 0;
-    if (e.key === "ArrowLeft") dx = -step;
-    else if (e.key === "ArrowRight") dx = step;
-    else if (e.key === "ArrowUp") dy = -step;
-    else if (e.key === "ArrowDown") dy = step;
+    if (e.code === "ArrowLeft") dx = -step;
+    else if (e.code === "ArrowRight") dx = step;
+    else if (e.code === "ArrowUp") dy = -step;
+    else if (e.code === "ArrowDown") dy = step;
     else return;
     e.preventDefault();
     if (!state._kbCheckpoint) { History.checkpoint(); state._kbCheckpoint = true; }
@@ -2673,6 +3070,27 @@ function wireEvents() {
     e.stopPropagation();
     if (dom.menuPopover.classList.contains("hidden")) openMenu(); else closeMenu();
   });
+  // HELP popover: one item — the keyboard-shortcuts bottom sheet
+  $("btn-help").addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (dom.helpPopover.classList.contains("hidden")) openHelpPopover(); else closeHelpPopover();
+  });
+  dom.helpPopover.addEventListener("click", (e) => {
+    const item = e.target.closest(".menu-item"); if (!item) return;
+    if (item.dataset.action === "shortcuts") { closeHelpPopover(); openShortcutsModal(); }
+  });
+  $("btn-shortcuts-close").addEventListener("click", closeShortcutsModal);
+  dom.shortcutsModal.querySelector(".sc-backdrop").addEventListener("click", closeShortcutsModal);
+  // save-project dialog: Save / Cancel / backdrop / Enter / Esc
+  $("btn-save-ok").addEventListener("click", confirmSaveDialog);
+  $("btn-save-cancel").addEventListener("click", closeSaveDialog);
+  $("btn-save-close").addEventListener("click", closeSaveDialog);
+  dom.saveModal.querySelector(".sc-backdrop").addEventListener("click", closeSaveDialog);
+  dom.saveNameInput.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter") confirmSaveDialog();
+    else if (e.key === "Escape") closeSaveDialog();
+  });
   dom.menuPopover.addEventListener("click", (e) => {
     const item = e.target.closest(".menu-item"); if (!item || item.classList.contains("disabled")) return;
     const action = item.dataset.action;
@@ -2705,6 +3123,7 @@ function wireEvents() {
   document.addEventListener("click", (e) => {
     if (!dom.menuPopover.contains(e.target) && !$("btn-menu").contains(e.target)) closeMenu();
     if (!dom.viewPopover.contains(e.target) && !dom.btnView.contains(e.target)) closeViewPopover();
+    if (!dom.helpPopover.contains(e.target) && !$("btn-help").contains(e.target)) closeHelpPopover();
     if (!dom.contextMenu.contains(e.target)) closeContextMenu();
   });
 
@@ -2721,6 +3140,11 @@ function wireEvents() {
 
   $("btn-flip-h").addEventListener("click", actFlipH);
   $("btn-flip-v").addEventListener("click", actFlipV);
+  // alignment toolbar (multi-selection): one delegated listener for all 8 buttons
+  dom.alignProps.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-align]"); if (!b || b.disabled) return;
+    alignAction(b.dataset.align);
+  });
   // group visibility / lock / reset — the SAME actions the context menu uses
   $("btn-hide").addEventListener("click", () => toggleSelectedProp("visible"));
   $("btn-lock-layer").addEventListener("click", () => toggleSelectedProp("locked"));
@@ -2797,5 +3221,12 @@ async function init() {
   History.checkpoint();
   refreshAll();
   requestAnimationFrame(() => zoomToFit());
+  ProjectStorage.markFileSaved();   // boot baseline: tab dots start clean
+  // Closing with unsaved changes: with browser autosave OFF the work would be
+  // LOST, so the browser's leave-confirm asks first. (Autosave ON -> the state
+  // is already in IndexedDB and reopens safely, no prompt.)
+  window.addEventListener("beforeunload", (e) => {
+    if (!state.autosaveEnabled && ProjectStorage.anyDirty()) { e.preventDefault(); e.returnValue = ""; }
+  });
 }
 init();
