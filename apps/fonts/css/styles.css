@@ -909,7 +909,16 @@ select.input option {
   }
 
   .tips-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tip-card {
+    min-width: 0;
+  }
+
+  .tip-card .code-wrap pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   @media (max-width: 520px) {

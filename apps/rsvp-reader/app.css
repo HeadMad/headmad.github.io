@@ -164,4 +164,17 @@ body.focus #corner { opacity: 1; }
   .btn { padding: 8px 10px; }
   #context { font-size: 16px; }
   .wpm { min-width: 0; }
+  #controls { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  #wpm-label { min-width: 0; font-size: 13px; }
+  .wpm input { min-width: 0; }
+}
+
+/* Очень узкие экраны: ползунок скорости уезжает на свою строку */
+@media (max-width: 380px) {
+  #toolbar { gap: 4px; }
+  .btn { padding: 8px 8px; font-size: 13px; }
+  #book-title { display: none; }
+  .wpm { flex-wrap: wrap; gap: 6px; }
+  .wpm input { order: 3; flex: 1 1 100%; }
+  #wpm-label { order: 2; margin-left: auto; }
 }

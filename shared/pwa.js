@@ -123,3 +123,21 @@ export const storage = {
     } catch {}
   },
 };
+
+/* ==========================================================================
+   Запрет масштабирования страницы.
+   Android Chrome и десктоп уважают maximum-scale=1/user-scalable=no из <meta>,
+   но iOS Safari их игнорирует — там гасим системные жесты масштабирования.
+   Жесты внутри приложения (двухпальцевый пан, pinch на канве) не трогаем.
+   ========================================================================== */
+if (typeof document !== 'undefined') {
+  const block = (event) => event.preventDefault();
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((type) => {
+    document.addEventListener(type, block, { passive: false });
+  });
+
+  // Двойной тап не приближает страницу; прокрутка и pinch внутри приложений работают.
+  if (document.documentElement) {
+    document.documentElement.style.touchAction = 'manipulation';
+  }
+}

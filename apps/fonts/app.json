@@ -13,7 +13,7 @@
   "icon": "apps/fonts/icons/icon-192.png",
   "theme_color": "#0a0c18",
   "background_color": "#0a0c18",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "HeadMad",
   "pwa": true
 }

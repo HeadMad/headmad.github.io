@@ -12,7 +12,7 @@
   "icon": "apps/calculator/icons/icon-192.png",
   "theme_color": "#000000",
   "background_color": "#000000",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "HeadMad",
   "pwa": true
 }

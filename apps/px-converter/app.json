@@ -15,7 +15,7 @@
   "icon": "apps/px-converter/icons/icon-192.png",
   "theme_color": "#0e0f13",
   "background_color": "#0e0f13",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "HeadMad",
   "pwa": true
 }

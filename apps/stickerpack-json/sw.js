@@ -1,6 +1,6 @@
 /* Service worker приложения Nano Banana Constructor (scope: /apps/stickerpack-json/)
    Сгенерировано scripts/make_pwa_files.py — не править руками, поднимайте version в app.json. */
-const VERSION = 'v1.0.2';
+const VERSION = 'v1.0.3';
 const CACHE_PREFIX = 'app-stickerpack-json-';
 const CACHE = `${CACHE_PREFIX}${VERSION}`;
 

@@ -1,6 +1,6 @@
 /* Service worker приложения RSVP Reader (scope: /apps/rsvp-reader/)
    Сгенерировано scripts/make_pwa_files.py — не править руками, поднимайте version в app.json. */
-const VERSION = 'v1.0.2';
+const VERSION = 'v1.0.3';
 const CACHE_PREFIX = 'app-rsvp-reader-';
 const CACHE = `${CACHE_PREFIX}${VERSION}`;
 

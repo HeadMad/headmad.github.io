@@ -14,7 +14,7 @@
   "icon": "apps/rsvp-reader/icons/icon-192.png",
   "theme_color": "#121212",
   "background_color": "#121212",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "HeadMad",
   "pwa": true
 }
