@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Pattern Studio 9 — Seamless Pattern Editor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pattern Studio 12 — Patterns &amp; Layouts</title>
 <script>
 (function() {
   var t = "system";
@@ -13,7 +13,7 @@
   document.documentElement.setAttribute("data-theme", actual);
 })();
 </script>
-<!-- JSZip (vendored locally). If unreachable, the embedded MiniZip fallback is used transparently. -->
+<!-- JSZip (CDN). If unreachable, the embedded MiniZip fallback is used transparently. -->
 <script src="./vendor/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer" onerror="window.__jszipFailed=true"></script>
 
   <meta name="theme-color" content="#1a1a1a" />
@@ -96,13 +96,19 @@
 
       <div id="layer-props">
         <div class="tb-divider"></div>
+        <span class="sz-field" data-prefix="X" title="Layer X — from the canvas origin, or from the pattern layer's top-left corner for its particles. Math works: 10+20, (50+10)/2, 50% = half the reference width">
+          <input type="text" inputmode="decimal" autocomplete="off" id="input-pos-x">
+        </span>
+        <span class="sz-field" data-prefix="Y" title="Layer Y — from the canvas origin, or from the pattern layer's top-left corner for its particles. Math works: 10+20, (50+10)/2, 50% = half the reference height">
+          <input type="text" inputmode="decimal" autocomplete="off" id="input-pos-y">
+        </span>
         <span class="sz-field" data-prefix="W" title="Width"><input type="text" inputmode="decimal" autocomplete="off" id="input-width" min="1" title="Width (px). Math works: 10+20, (50+10)/2, 50% = half the canvas width"></span>
         <button class="tb-lock" id="btn-lock" title="Lock aspect ratio">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
         </button>
         <span class="sz-field" data-prefix="H" title="Height"><input type="text" inputmode="decimal" autocomplete="off" id="input-height" min="1" title="Height (px). Math works: 10+20, (50+10)/2, 50% = half the canvas height"></span>
         <div class="tb-field" title="Rotation (°)">
-          <span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3.5-7.1"/><path d="M21 3v5h-5"/></svg></span>
+          <span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h17"/><path d="M4 19V5"/><path d="M4 11.5a7.5 7.5 0 0 1 7.5 7.5"/></svg></span>
           <input type="text" inputmode="decimal" autocomplete="off" id="input-rotation">
         </div>
         <div class="tb-field" title="Opacity (%)">
@@ -127,8 +133,39 @@
       </button>
     </div>
 
+    <!-- Canvas properties — the "nothing selected" state (click the empty
+         canvas / outside it): page size + background, Figma-page-style. -->
+    <div id="canvas-props" class="hidden">
+      <div class="tb-divider"></div>
+      <span class="cp-title">Canvas</span>
+      <span class="sz-field" data-prefix="W" title="Canvas width (px). Math works: 10+20, (50+10)/2, 50% = half the canvas width">
+        <input type="text" inputmode="decimal" autocomplete="off" id="input-canvas-w" value="400" min="32" max="4096">
+      </span>
+      <button class="tb-lock" id="btn-canvas-lock" title="Lock canvas aspect ratio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </button>
+      <span class="sz-field" data-prefix="H" title="Canvas height (px). Math works: 10+20, (50+10)/2, 50% = half the canvas height">
+        <input type="text" inputmode="decimal" autocomplete="off" id="input-canvas-h" value="400" min="32" max="4096">
+      </span>
+      <label class="bg-color-btn small" title="Canvas background color">
+        <input type="color" id="canvas-bg-pick" value="#ffffff">
+      </label>
+      <div class="tb-field" title="Background opacity — 0% is fully transparent">
+        <input type="text" inputmode="decimal" autocomplete="off" id="input-canvas-bg-alpha" value="100" min="0" max="100">
+        <span class="lbl">%</span>
+      </div>
+    </div>
+
     <div class="tb-spacer"></div>
 
+    <button class="tb-btn hidden" id="btn-particles" title="Particle edit mode: click pattern elements on the layout to move, transform and change their opacity individually">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="5" cy="6" r="2.1"/><circle cx="12" cy="5" r="2.1"/><circle cx="19" cy="6" r="2.1"/>
+        <circle cx="8.5" cy="12" r="2.1"/><circle cx="15.5" cy="12" r="2.1"/>
+        <circle cx="5" cy="18" r="2.1"/><circle cx="12" cy="19" r="2.1"/><circle cx="19" cy="18" r="2.1"/>
+      </svg>
+      <span id="particles-label">Particles</span>
+    </button>
     <button class="tb-btn" id="btn-preview" title="Toggle preview mode (Ctrl+P)">
       <svg id="preview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
       <span id="preview-label">Preview</span>
@@ -167,7 +204,8 @@
         </div>
         <div class="sc-col">
           <div class="sc-cat">Files</div>
-          <div class="sc-row"><span>New artboard</span><span class="kbd">Ctrl+Alt+N</span></div>
+          <div class="sc-row"><span>New pattern</span><span class="kbd">Ctrl+Alt+N</span></div>
+          <div class="sc-row"><span>New layout…</span><span class="kbd">Ctrl+Alt+L</span></div>
           <div class="sc-row"><span>Save project</span><span class="kbd">Ctrl+S</span></div>
           <div class="sc-row"><span>Save project as…</span><span class="kbd">Ctrl+Shift+S</span></div>
           <div class="sc-row"><span>Open project…</span><span class="kbd">Ctrl+O</span></div>
@@ -184,6 +222,10 @@
           <div class="sc-row"><span>Rotate 15° steps (group frame)</span><span class="kbd">Shift + rotate</span></div>
           <div class="sc-row"><span>Bring forward / send backward</span><span class="kbd">] / [</span></div>
           <div class="sc-row"><span>Bring to front / send to back</span><span class="kbd">Ctrl+] / Ctrl+[</span></div>
+          <div class="sc-row"><span>Group selection / ungroup</span><span class="kbd">Ctrl+G / Ctrl+Shift+G</span></div>
+          <div class="sc-row"><span>Reorder layers (panel)</span><span class="kbd">Drag rows: edge = above/below, middle of a folder = inside</span></div>
+          <div class="sc-row"><span>Cancel a layer drag</span><span class="kbd">Esc while dragging</span></div>
+          <div class="sc-row"><span>Multi-select layers</span><span class="kbd">Ctrl+click / Shift+click rows</span></div>
         </div>
         <div class="sc-col">
           <div class="sc-cat">View</div>
@@ -192,7 +234,7 @@
           <div class="sc-row"><span>Zoom to fit</span><span class="kbd">Ctrl+0</span></div>
           <div class="sc-row"><span>Zoom 100%</span><span class="kbd">Ctrl+1</span></div>
           <div class="sc-row"><span>Toggle grid</span><span class="kbd">Ctrl+'</span></div>
-          <div class="sc-row"><span>Toggle snapping</span><span class="kbd">Ctrl+Shift+G</span></div>
+          <div class="sc-row"><span>Toggle snapping</span><span class="kbd">Ctrl+Alt+G</span></div>
           <div class="sc-row"><span>Preview mode</span><span class="kbd">Ctrl+P</span></div>
           <div class="sc-row"><span>Edit while previewing</span><span class="kbd">Ctrl+E</span></div>
         </div>
@@ -213,7 +255,7 @@
       <div class="save-body">
         <div class="save-lbl">Project name</div>
         <input type="text" id="save-name-input" maxlength="64" autocomplete="off" spellcheck="false">
-        <div class="save-hint">Saved as a .ptrn file. A new name also renames the current tab; later Ctrl+S saves into this file.</div>
+        <div class="save-hint">Saved as a .ptrn file. A new name also renames the project tab; later Ctrl+S saves into this file.</div>
         <div class="save-actions">
           <button class="save-btn secondary" id="btn-save-cancel">Cancel</button>
           <button class="save-btn primary" id="btn-save-ok">Save</button>
@@ -222,10 +264,93 @@
     </div>
   </div>
 
+  <!-- ===== NEW-LAYOUT DIALOG (Photoshop-style) ===== -->
+  <div id="layout-modal" class="hidden">
+    <div class="sc-backdrop"></div>
+    <div class="save-sheet ly-sheet">
+      <header>
+        <span>New layout</span>
+        <button class="sc-close" id="btn-layout-close" title="Close (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="save-body">
+        <div class="ly-row">
+          <span class="save-lbl ly-lbl">Name</span>
+          <input type="text" id="ly-name" maxlength="32" autocomplete="off" spellcheck="false" class="ly-input ly-grow">
+        </div>
+        <div class="ly-row">
+          <span class="save-lbl ly-lbl">Preset</span>
+          <select id="ly-preset" class="ly-input ly-grow"></select>
+        </div>
+        <div class="ly-row">
+          <span class="save-lbl ly-lbl">Size</span>
+          <input type="text" inputmode="decimal" id="ly-w" class="ly-input ly-num" title="Width. Math works: 210*2, (100+50)/2">
+          <span class="ly-x">×</span>
+          <input type="text" inputmode="decimal" id="ly-h" class="ly-input ly-num" title="Height. Math works: 210*2, (100+50)/2">
+          <select id="ly-unit" class="ly-input ly-unit">
+            <option value="px">px</option>
+            <option value="mm">mm</option>
+            <option value="cm">cm</option>
+            <option value="in">in</option>
+          </select>
+        </div>
+        <div class="ly-row" id="ly-dpi-row">
+          <span class="save-lbl ly-lbl">Resolution</span>
+          <select id="ly-dpi" class="ly-input ly-unit">
+            <option value="72">72 dpi</option>
+            <option value="96" selected>96 dpi</option>
+            <option value="150">150 dpi</option>
+            <option value="300">300 dpi</option>
+          </select>
+          <span class="ly-hint2">physical units → pixels</span>
+        </div>
+        <div class="ly-row">
+          <span class="save-lbl ly-lbl">Orientation</span>
+          <div class="ly-seg">
+            <button type="button" id="ly-portrait">Portrait</button>
+            <button type="button" id="ly-landscape">Landscape</button>
+          </div>
+        </div>
+        <div class="ly-row">
+          <span class="save-lbl ly-lbl">Fill with</span>
+          <select id="ly-pattern" class="ly-input ly-grow"></select>
+        </div>
+        <div class="save-hint">Add pattern layers with "+" in the layers panel — each fills the whole page from its own tile; drag or rotate the layer to steer the flow.</div>
+        <div class="save-actions">
+          <button class="save-btn secondary" id="btn-layout-cancel">Cancel</button>
+          <button class="save-btn primary" id="btn-layout-ok">Create</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ADD-PATTERNS DIALOG (layout: pick project patterns as layers) ===== -->
+  <div id="patpick-modal" class="hidden">
+    <div class="sc-backdrop"></div>
+    <div class="save-sheet pp-sheet">
+      <header>
+        <span>Add patterns</span>
+        <button class="sc-close" id="btn-patpick-close" title="Close (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="pp-body">
+        <div class="pp-list" id="patpick-list"></div>
+        <div class="save-hint">Checked patterns become pattern layers at the bottom of the layout. Each fills the page edge-to-edge — move or rotate its frame on the canvas to steer the flow.</div>
+        <div class="save-actions">
+          <button class="save-btn secondary" id="btn-patpick-cancel">Cancel</button>
+          <button class="save-btn primary" id="btn-patpick-ok" disabled>Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== MENU POPOVER ===== -->
   <div id="menu-popover" class="hidden">
-    <div class="menu-item" data-action="new-artboard"><span class="menu-label">New artboard</span><span class="shortcut">Ctrl+Alt+N</span></div>
-    <div class="menu-item" data-action="new-project"><span class="menu-label">New project (close current)</span></div>
+    <div class="menu-item" data-action="new-pattern"><span class="menu-label">New pattern</span><span class="shortcut">Ctrl+Alt+N</span></div>
+    <div class="menu-item" data-action="new-layout"><span class="menu-label">New layout…</span><span class="shortcut">Ctrl+Alt+L</span></div>
+    <div class="menu-item" data-action="new-project"><span class="menu-label">New project (new tab)</span></div>
     <div class="menu-divider"></div>
     <div class="menu-item" data-action="save"><span class="menu-label">Save project (.ptrn)</span><span class="shortcut">Ctrl+S</span></div>
     <div class="menu-item" data-action="save-as"><span class="menu-label">Save project as…</span><span class="shortcut">Ctrl+Shift+S</span></div>
@@ -253,27 +378,6 @@
     </div>
 
     <div class="gp-divider"></div>
-    <div class="gp-section">Canvas</div>
-    <div class="gp-row">
-      <span class="gp-lbl">Size</span>
-      <span class="gp-inputs">
-        <span class="sz-field" data-prefix="W"><input type="text" inputmode="decimal" autocomplete="off" id="input-canvas-w" value="400" min="32" max="2048" title="Canvas width (px)"></span>
-        <button class="tb-lock" id="btn-canvas-lock" title="Lock canvas aspect ratio">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-        </button>
-        <span class="sz-field" data-prefix="H"><input type="text" inputmode="decimal" autocomplete="off" id="input-canvas-h" value="400" min="32" max="2048" title="Canvas height (px)"></span>
-      </span>
-    </div>
-    <div class="gp-row">
-      <span class="gp-lbl">Background</span>
-      <span class="gp-inputs">
-        <label class="bg-color-btn small"><input type="color" id="canvas-bg-pick" value="#ffffff"></label>
-        <input type="text" inputmode="decimal" autocomplete="off" id="input-canvas-bg-alpha" value="100" min="0" max="100" class="gp-num" title="Background opacity — 0% is fully transparent">
-        <span class="gp-x">%</span>
-      </span>
-    </div>
-
-    <div class="gp-divider"></div>
     <div class="gp-section">Grid</div>
     <div class="gp-row" id="gp-row-grid" data-gp="grid">
       <span class="gp-lbl"><span class="gp-check"></span>Show grid</span>
@@ -281,7 +385,7 @@
     </div>
     <div class="gp-row" id="gp-row-snap" data-gp="snap">
       <span class="gp-lbl"><span class="gp-check"></span>Snap to grid &amp; axes</span>
-      <span class="shortcut">Ctrl+Shift+G</span>
+      <span class="shortcut">Ctrl+Alt+G</span>
     </div>
     <div class="gp-row">
       <span class="gp-lbl">Size</span>
@@ -325,6 +429,10 @@
     <div class="gp-row" id="gp-row-dots" data-gp="dots">
       <span class="gp-lbl"><span class="gp-check"></span>Dots background outside canvas</span>
     </div>
+    <div class="gp-row" id="gp-row-ghosts" data-gp="ghosts">
+      <span class="gp-lbl"><span class="gp-check"></span>Show layers beyond canvas</span>
+      <span style="color:var(--text-faint);font-size:11px;">ghosts</span>
+    </div>
   </div>
 
   <!-- ===== LAYER CONTEXT MENU (right-click: panel item or canvas layer) ===== -->
@@ -332,6 +440,9 @@
     <div class="menu-item" data-ctx="hide"><span class="menu-label" id="ctx-hide-label">Hide</span></div>
     <div class="menu-item" data-ctx="lock"><span class="menu-label" id="ctx-lock-label">Lock</span></div>
     <div class="menu-item" data-ctx="reset"><span class="menu-label">Reset transform</span></div>
+    <div class="menu-divider"></div>
+    <div class="menu-item" data-ctx="group"><span class="menu-label">Group selection</span><span class="shortcut">Ctrl+G</span></div>
+    <div class="menu-item" data-ctx="ungroup"><span class="menu-label">Ungroup</span><span class="shortcut">Ctrl+Shift+G</span></div>
     <div class="menu-divider"></div>
     <div class="menu-item" data-ctx="front"><span class="menu-label">Bring to front</span><span class="shortcut">Ctrl+]</span></div>
     <div class="menu-item" data-ctx="forward"><span class="menu-label">Bring forward</span><span class="shortcut">]</span></div>
@@ -342,11 +453,41 @@
     <div class="menu-item" data-ctx="delete"><span class="menu-label">Delete</span><span class="shortcut">Del</span></div>
   </div>
 
+  <!-- ===== "+" POPOVER (layers panel): add a file, a pattern (layout only) or a group ===== -->
+  <div id="add-popover" class="hidden">
+    <div class="menu-item" data-add="file"><span class="menu-label">Add image file…</span></div>
+    <div class="menu-item" data-add="pattern" id="add-item-pattern"><span class="menu-label">Add pattern…</span></div>
+    <div class="menu-item" data-add="group"><span class="menu-label">Add group</span></div>
+  </div>
+
   <!-- ===== TABS BAR ===== -->
   <div id="tabs-bar"></div>
 
-  <!-- ===== LAYERS PANEL ===== -->
+  <!-- ===== LAYERS PANEL (sidebar: Patterns/Layouts switcher + artboard list + layers) ===== -->
   <div id="layers-panel">
+    <!-- One TAB = one project; inside it the sidebar switches Patterns <-> Layouts -->
+    <div id="sidebar-tabs">
+      <button id="side-patterns" class="side-tab active" title="Patterns of this project">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7.5" r="2.2"/><circle cx="16.5" cy="7.5" r="2.2"/><circle cx="7.5" cy="16.5" r="2.2"/><circle cx="16.5" cy="16.5" r="2.2"/></svg>
+        Patterns
+      </button>
+      <button id="side-layouts" class="side-tab" title="Layouts of this project">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/></svg>
+        Layouts
+      </button>
+    </div>
+    <div id="side-head">
+      <span class="panel-title" id="side-title">Patterns</span><span class="count" id="side-count">0</span>
+      <span class="header-actions">
+        <button class="hdr-btn" id="btn-new-board" title="New pattern">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button class="hdr-btn collapse-btn" id="btn-collapse-sidebar" title="Collapse / expand panel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </span>
+    </div>
+    <div id="board-list"></div>
     <div class="panel-header">
       <span class="panel-title">Layers</span><span class="count" id="layer-count">0</span>
       <span class="header-actions">
@@ -355,9 +496,6 @@
         </button>
         <button class="hdr-btn danger hidden" id="btn-trash" title="Delete selected (Del)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M5 6l1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14"/></svg>
-        </button>
-        <button class="hdr-btn collapse-btn" id="btn-collapse-sidebar" title="Collapse / expand panel">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
       </span>
     </div>
@@ -370,6 +508,7 @@
   <div id="artboard-area">
     <canvas id="preview-canvas"></canvas>
     <div id="world">
+      <canvas id="ghost-canvas"></canvas>
       <canvas id="canvas"></canvas>
       <canvas id="display-canvas"></canvas>
       <svg id="grid-overlay" xmlns="http://www.w3.org/2000/svg"></svg>

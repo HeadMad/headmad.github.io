@@ -1,4 +1,3 @@
-/* Pattern Studio 9 — extracted from the single-file build (pattern-studio-21) */
 /* ===== THEME VARIABLES ===== */
 :root, [data-theme="dark"] {
   --bg-app: #1a1a1a; --bg-panel: #222; --bg-toolbar: #252525; --bg-tabs: #1f1f1f;
@@ -147,14 +146,15 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
 .bg-alpha-field .lbl { font-size: 10px; color: var(--text-muted); font-weight: 600; }
 
 /* ===== Menu / View / Help popovers ===== */
-#menu-popover, #view-popover, #help-popover, #context-menu {
+#menu-popover, #view-popover, #help-popover, #context-menu, #add-popover {
+  max-width: calc(100vw - 16px);
   position: fixed; background: var(--bg-panel); border: 1px solid var(--border-strong);
   border-radius: 8px; padding: 4px; min-width: 240px;
-  max-width: calc(100vw - 16px);
   box-shadow: 0 8px 28px var(--shadow-color); z-index: 2000;
   display: flex; flex-direction: column; gap: 1px;
 }
 #context-menu { min-width: 190px; }
+#add-popover { min-width: 190px; }
 #view-popover { padding: 10px; min-width: 250px; gap: 7px; max-height: 80vh; overflow-y: auto; }
 
 /* ===== Keyboard shortcuts — bottom sheet, full window width (Figma-style) ===== */
@@ -312,7 +312,7 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
 #app.sidebar-collapsed .header-actions .hdr-btn:not(.collapse-btn):not(.add-btn) { display: none; }
 #app.sidebar-collapsed .header-actions { margin: 0 auto; }
 
-#layers-list { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 4px; }
+#layers-list { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 4px; position: relative; }
 .layer-empty {
   padding: 20px 12px; color: var(--text-faint); font-size: 11px; text-align: center; line-height: 1.6;
 }
@@ -324,8 +324,6 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
 .layer-item:hover { background: var(--bg-hover); }
 .layer-item.selected { background: var(--accent-soft); border-color: var(--accent-border); }
 .layer-item.selected.multi { background: var(--multi-soft); border-color: var(--multi-border); }
-.layer-item.dragging { opacity: 0.4; }
-.layer-item.drag-over { border-top: 2px solid var(--accent); padding-top: 4px; }
 .layer-thumb {
   width: 30px; height: 30px; border-radius: 4px; background: var(--bg-app);
   background-size: contain; background-position: center; background-repeat: no-repeat;
@@ -365,6 +363,13 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
   background: radial-gradient(circle, var(--bg-artboard-dot) 1px, transparent 1px) 0 0 / 22px 22px, var(--bg-artboard-base);
   overflow: hidden; position: relative; cursor: default;
 }
+/* The Layouts tab of a project with no layouts: nothing to draw — the
+   new-layout dialog is the content; the canvas must not leak through. */
+#artboard-area.no-board #world,
+#artboard-area.no-board #preview-canvas,
+#artboard-area.no-board #ruler-top,
+#artboard-area.no-board #ruler-left,
+#artboard-area.no-board #ruler-corner { visibility: hidden; }
 #artboard-area.panning { cursor: grab; }
 #artboard-area.panning.active { cursor: grabbing; }
 #world { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; will-change: transform; z-index: 2; }
@@ -389,6 +394,14 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
   pointer-events: none; z-index: 2;
 }
 #artboard-area.preview-mode #display-canvas { display: none !important; }
+/* Ghost canvas: dimmed continuation of layers BEYOND the canvas rect (View
+   toggle). Sits under #canvas inside #world; the canvas rect is hole-punched
+   out in JS, so only the beyond-canvas margin shows. */
+#ghost-canvas {
+  position: absolute; top: 0; left: 0; display: none;
+  pointer-events: none; z-index: 1; opacity: 1;
+}
+#artboard-area.preview-mode #ghost-canvas { display: none !important; }
 /* ===== Preview mode: full-viewport seamless pattern via CanvasPattern ===== */
 #preview-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; z-index: 1; }
 #artboard-area.preview-mode #preview-canvas { display: block; }
@@ -525,8 +538,11 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
 }
 
 /* ===== Save-project dialog (first Ctrl+S / Ctrl+Shift+S) ===== */
-#save-modal { position: fixed; inset: 0; z-index: 3000; }
-#save-modal.hidden { display: none; }
+/* All center dialogs (save / new layout / add patterns) are fixed overlays:
+   without position:fixed the sheet painted UNDER #artboard-area (positioned,
+   later in DOM) — only the backdrop showed, never the window. */
+#save-modal, #layout-modal, #patpick-modal { position: fixed; inset: 0; z-index: 3000; }
+#save-modal.hidden, #layout-modal.hidden, #patpick-modal.hidden { display: none; }
 .save-sheet {
   position: absolute; left: 50%; top: 18vh; transform: translateX(-50%);
   width: min(420px, calc(100vw - 32px));
@@ -558,3 +574,167 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
 .save-btn.secondary:hover { background: var(--bg-hover); color: var(--text-bright); }
 .save-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .save-btn.primary:hover { filter: brightness(1.08); }
+
+/* ===== Layout tab badge ===== */
+.tab-ic { display: inline-flex; width: 12px; height: 12px; color: var(--accent); flex-shrink: 0; }
+.tab-ic svg { width: 100%; height: 100%; }
+
+/* ===== New-layout dialog (Photoshop-style) ===== */
+.ly-sheet { width: min(470px, calc(100vw - 32px)); }
+.ly-row { display: flex; align-items: center; gap: 8px; }
+.ly-lbl { width: 74px; flex-shrink: 0; }
+.ly-grow { flex: 1; min-width: 0; }
+.ly-input {
+  padding: 6px 8px; font-size: 12.5px;
+  background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text-bright); outline: none;
+}
+.ly-input:focus { border-color: var(--accent); }
+.ly-num { width: 72px; text-align: right; }
+.ly-unit { cursor: pointer; }
+select.ly-input { cursor: pointer; }
+.ly-x { color: var(--text-faint); font-size: 12px; }
+.ly-hint2 { font-size: 10.5px; color: var(--text-faint); }
+.ly-seg { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.ly-seg button {
+  padding: 5px 14px; font-size: 11.5px; background: none; border: none;
+  color: var(--text-dim); cursor: pointer;
+}
+.ly-seg button:hover { background: var(--bg-hover); color: var(--text-bright); }
+.ly-seg button.active { background: var(--accent); color: #fff; }
+
+/* ===== Canvas properties (toolbar — nothing selected) ===== */
+#canvas-props { display: flex; align-items: center; gap: 4px; }
+#canvas-props.hidden { display: none; }
+.cp-title {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px;
+  color: var(--text-muted); font-weight: 700; white-space: nowrap; margin: 0 2px;
+}
+
+/* ===== Sidebar tabs: Patterns | Layouts ===== */
+/* Fundamental full-width tabs, no rounding. The ACTIVE tab is ONE piece with
+   the panel below it: same background, NO bottom line, and the vertical
+   divider next to it disappears too. The INACTIVE tab is dimmer and sits
+   under a bottom line that separates it from the panel content. */
+#sidebar-tabs { display: flex; padding: 0; flex-shrink: 0; }
+.side-tab {
+  flex: 1 1 0; min-width: 0; height: 30px; border-radius: 0; font-size: 11px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: none; border-bottom: 2px solid var(--border-soft);
+  background: var(--bg-app); white-space: nowrap; color: var(--text-faint);
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
+}
+.side-tab svg { width: 13px; height: 13px; flex-shrink: 0; }
+.side-tab + .side-tab { border-left: 1px solid var(--border-soft); }
+.side-tab:hover { color: var(--text-dim); }
+.side-tab.active {
+  border-bottom-color: transparent; background: var(--bg-panel);
+  color: var(--text-bright); font-weight: 700; transition: none;
+}
+.side-tab.active + .side-tab { border-left-color: transparent; }
+.side-tab:not(.active):has(+ .side-tab.active) { border-right: none; }
+
+#side-head {
+  padding: 7px 10px 5px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px;
+  color: var(--text-muted); font-weight: 700; display: flex; align-items: center;
+  gap: 6px; flex-shrink: 0; height: 32px;
+}
+#side-head .count { color: var(--text-faint); font-weight: 500; margin-left: 0; }
+
+#board-list {
+  max-height: 150px; overflow-y: auto; padding: 2px 4px 6px; flex-shrink: 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+.board-item {
+  display: flex; align-items: center; gap: 7px; padding: 4px 7px; border-radius: 5px;
+  cursor: pointer; border: 1px solid transparent; margin-bottom: 1px;
+}
+.board-item:hover { background: var(--bg-hover); }
+.board-item.active { background: var(--accent-soft); border-color: var(--accent-border); }
+.board-ic { width: 13px; height: 13px; color: var(--text-muted); flex-shrink: 0; display: inline-flex; }
+.board-ic svg { width: 100%; height: 100%; }
+.board-item.active .board-ic { color: var(--accent); }
+.board-name {
+  flex: 1; font-size: 11.5px; color: var(--text-dim); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.board-item.active .board-name { color: var(--text-bright); font-weight: 600; }
+.board-size { font-size: 10px; color: var(--text-faint); flex-shrink: 0; }
+.board-close {
+  width: 16px; height: 16px; border-radius: 3px; color: var(--text-faint);
+  display: none; align-items: center; justify-content: center; font-size: 14px; line-height: 1; flex-shrink: 0;
+}
+.board-item:hover .board-close { display: inline-flex; }
+.board-close:hover { background: var(--bg-hover); color: var(--text-bright); }
+.board-empty { padding: 8px 10px 10px; color: var(--text-faint); font-size: 10.5px; line-height: 1.55; }
+
+/* Collapsed sidebar: only the collapse button stays (plus the layer thumbs) */
+#app.sidebar-collapsed #sidebar-tabs { display: none; }
+#app.sidebar-collapsed #side-head { padding: 7px 4px; justify-content: center; height: auto; }
+#app.sidebar-collapsed #side-title,
+#app.sidebar-collapsed #side-count,
+#app.sidebar-collapsed #btn-new-board { display: none; }
+#app.sidebar-collapsed #board-list { display: none; }
+
+/* Pattern / group FOLDERS and nested children in the layers panel
+   (children are indented via inline padding-left = depth) */
+.layer-item.pattern-layer .layer-thumb { border-style: dashed; }
+.layer-item.child-layer .layer-name { font-size: 11.5px; }
+.layer-item.folder { background: color-mix(in srgb, var(--bg-panel) 55%, transparent); }
+.layer-item.folder > .layer-name { font-weight: 600; }
+.layer-arrow {
+  width: 12px; height: 12px; flex-shrink: 0; display: inline-flex; align-items: center;
+  justify-content: center; color: var(--text-faint); margin-right: 3px; border-radius: 3px;
+}
+.layer-arrow svg { width: 11px; height: 11px; }
+.layer-arrow:hover { color: var(--text-bright); background: var(--bg-hover); }
+.layer-item.group-layer .layer-thumb { color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; }
+.layer-item.group-layer .layer-thumb svg { width: 15px; height: 15px; }
+/* Figma-style panel DnD. Each row has THREE drop zones:
+   top strip = place ABOVE, bottom strip = place BELOW, middle (of a folder
+   only) = drop INSIDE. The live feedback: a 2px insertion line for above/
+   below and a soft outline + accent tint for inside a folder. */
+.layer-item.drop-into { background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: -2px; }
+.layer-item.drop-above::before,
+.layer-item.drop-below::before {
+  content: ""; position: absolute; left: 6px; right: 6px; height: 0;
+  border-top: 2px solid var(--accent); z-index: 3; pointer-events: none;
+}
+.layer-item.drop-above::before { top: -1px; }
+.layer-item.drop-below::before { bottom: 0px; }
+/* A dimmed block of rows being dragged (multi-select drags its whole set). */
+.layer-item.dragging { opacity: 0.35; }
+.layer-item.dragging.selected { opacity: 0.35; }
+/* Drop on the list's EMPTY space (below all rows): a full-width insertion
+   line pinned to the list's bottom edge. */
+#layers-list.drop-end::after {
+  content: ""; position: sticky; display: block; left: 4px; right: 4px; bottom: 4px;
+  height: 0; border-top: 2px solid var(--accent); margin-top: -2px; pointer-events: none;
+}
+#layers-list.drop-end .layer-item { background: transparent; }
+
+/* New-project "+" in the tab bar */
+.tab-plus {
+  width: 22px; height: 22px; border-radius: 4px; color: var(--text-faint);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 15px;
+  margin: 0 2px; flex-shrink: 0; align-self: center; line-height: 1;
+}
+.tab-plus:hover { background: var(--bg-hover); color: var(--text-bright); }
+
+/* ===== Add-patterns dialog ===== */
+.pp-sheet { width: min(400px, calc(100vw - 32px)); }
+.pp-body { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+.pp-list { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
+.pp-item {
+  display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px;
+  cursor: pointer; border: 1px solid transparent;
+}
+.pp-item:hover { background: var(--bg-hover); }
+.pp-item input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--accent); flex-shrink: 0; }
+.pp-thumb {
+  width: 34px; height: 34px; border-radius: 4px; border: 1px solid var(--border-strong);
+  background: var(--bg-app); background-size: cover; background-position: center; flex-shrink: 0;
+}
+.pp-name { flex: 1; font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pp-size { font-size: 10px; color: var(--text-faint); flex-shrink: 0; }
+.pp-empty { padding: 14px 8px; color: var(--text-faint); font-size: 11.5px; text-align: center; line-height: 1.6; }
