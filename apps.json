@@ -118,7 +118,7 @@
       "icon": "apps/pattern-studio/icons/icon-192.png",
       "theme_color": "#1a1a1a",
       "background_color": "#1a1a1a",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "author": "HeadMad",
       "pwa": true,
       "updated": "2026-11-29"
