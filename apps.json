@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-28",
+  "generated": "2026-11-29",
   "count": 8,
   "apps": [
     {
@@ -19,7 +19,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-28"
+      "updated": "2026-11-29"
     },
     {
       "slug": "anything-to-pdf",
@@ -39,7 +39,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-28"
+      "updated": "2026-11-29"
     },
     {
       "slug": "focus-timer",
@@ -59,7 +59,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-28"
+      "updated": "2026-11-29"
     },
     {
       "slug": "fonts",
@@ -79,7 +79,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-28"
+      "updated": "2026-11-29"
     },
     {
       "slug": "stickerpack-json",
@@ -100,7 +100,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-28"
+      "updated": "2026-11-29"
     },
     {
       "slug": "pattern-studio",
@@ -121,7 +121,7 @@
       "version": "1.0.4",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-28"
+      "updated": "2026-11-29"
     },
     {
       "slug": "px-converter",
@@ -143,7 +143,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-28"
+      "updated": "2026-11-29"
     },
     {
       "slug": "rsvp-reader",
@@ -164,7 +164,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-11-28"
+      "updated": "2026-11-29"
     }
   ]
 }
