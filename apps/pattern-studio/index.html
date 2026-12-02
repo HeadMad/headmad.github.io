@@ -1,10 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta name="theme-color" content="#1a1a1a" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Pattern Studio 12 — Patterns &amp; Layouts</title>
+<meta name="theme-color" content="#1a1a1a" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Pattern" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Pattern Studio 12 — Patterns &amp; Layouts</title>
 <script>
 (function() {
   var t = "system";
@@ -15,7 +23,7 @@
 })();
 </script>
 <!-- JSZip (CDN). If unreachable, the embedded MiniZip fallback is used transparently. -->
-<script src="vendor/jszip.min.js"></script>
+<script src="vendor/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer" onerror="window.__jszipFailed=true"></script>
 <style>
 /* ===== THEME VARIABLES ===== */
 :root, [data-theme="dark"] {
@@ -79,6 +87,9 @@ input, select { font-family: inherit; }
 }
 .app-title::before { content: "▦"; color: var(--accent); margin-right: 6px; }
 .tb-divider { width: 1px; height: 22px; background: var(--border-strong); margin: 0 4px; flex-shrink: 0; }
+/* Parameter GROUPING on the toolbar — a wide gap of pure space, no vertical
+   line: position | size | rotation+opacity read as separate clusters. */
+.tb-gap { width: 14px; height: 1px; flex-shrink: 0; }
 .tb-spacer { flex: 1; min-width: 4px; }
 .tb-btn {
   height: 30px; min-width: 30px; padding: 0 8px; border-radius: 5px;
@@ -170,6 +181,7 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
   border-radius: 8px; padding: 4px; min-width: 240px;
   box-shadow: 0 8px 28px var(--shadow-color); z-index: 2000;
   display: flex; flex-direction: column; gap: 1px;
+  max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto;
 }
 #context-menu { min-width: 190px; }
 #add-popover { min-width: 190px; }
@@ -261,6 +273,92 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
 .gp-inputs input.gp-num { width: 46px; }
 .bg-color-btn.small { width: 26px; height: 22px; border-radius: 4px; background: var(--bg-input); border: 1px solid var(--border); }
 .bg-color-btn.small input { width: 18px; height: 16px; }
+/* Gradient swatch button (next to the solid color pick) — shows the live
+   gradient preview; hidden for pattern tiles (they keep the plain color) */
+.bg-grad-btn {
+  width: 26px; height: 22px; border-radius: 4px; border: 1px solid var(--border-strong);
+  background: var(--bg-input); cursor: pointer; flex-shrink: 0; padding: 0;
+}
+.bg-grad-btn:hover { border-color: var(--accent); }
+.bg-grad-btn.hidden { display: none; }
+
+/* ===== Color / gradient popover (Figma-style) ===== */
+#gradient-popover {
+  position: fixed; z-index: 2000;   /* above the rulers (150) and gizmo — they used to cover it */
+  width: 220px; padding: 12px; box-sizing: border-box; max-width: calc(100vw - 16px);
+  background: var(--bg-panel); border: 1px solid var(--border-strong);
+  border-radius: 10px; box-shadow: 0 8px 28px var(--shadow-color);
+  display: flex; flex-direction: column; gap: 10px;
+}
+#gradient-popover.hidden { display: none; }
+#grad-type-row { display: flex; gap: 6px; }
+.grad-type-btn {
+  width: 26px; height: 26px; border-radius: 5px; border: 1px solid var(--border);
+  background: var(--bg-input); color: var(--text-dim); cursor: pointer; padding: 2px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.grad-type-btn svg { width: 100%; height: 100%; border-radius: 3px; }
+.grad-type-btn:hover { border-color: var(--accent); }
+.grad-type-btn.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* linear / radial / angular segment */
+#grad-kind-row { display: flex; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; }
+#grad-kind-row.hidden { display: none; }
+#grad-kind-row button {
+  flex: 1; padding: 4px 0; border: none; background: var(--bg-input); color: var(--text-muted);
+  font-size: 11px; cursor: pointer;
+}
+#grad-kind-row button + button { border-left: 1px solid var(--border-strong); }
+#grad-kind-row button.active { background: var(--accent-soft); color: var(--text-bright); font-weight: 600; }
+/* the big saturation/value square */
+#grad-sv {
+  position: relative; height: 140px; border-radius: 6px; border: 1px solid var(--border-strong);
+  cursor: crosshair; touch-action: none;
+}
+#grad-sv-cursor {
+  position: absolute; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.45), 0 1px 3px rgba(0,0,0,0.5);
+  transform: translate(-50%, -50%); pointer-events: none;
+}
+#grad-hue, #grad-alpha-slider {
+  position: relative; height: 12px; border-radius: 6px; border: 1px solid var(--border-strong);
+  cursor: pointer; touch-action: none;
+}
+#grad-hue { background: linear-gradient(90deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000); }
+#grad-alpha-slider { background: linear-gradient(90deg, transparent, currentColor); }
+#grad-hue-thumb, #grad-alpha-thumb {
+  position: absolute; top: 50%; width: 6px; height: 16px; border-radius: 3px;
+  border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.45), 0 1px 3px rgba(0,0,0,0.5);
+  transform: translate(-50%, -50%); pointer-events: none;
+}
+#grad-bottom-row { display: flex; align-items: center; gap: 6px; }
+#grad-hex {
+  flex: 1; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px;
+  color: var(--text); font-size: 12px; padding: 3px 6px; outline: none; text-transform: lowercase;
+  font-family: var(--font-mono, monospace);
+}
+#grad-hex:focus { border-color: var(--accent); }
+#grad-bottom-row .tb-field input { width: 30px; background: none; border: none; color: var(--text); font-size: 12px; text-align: center; outline: none; -moz-appearance: textfield; padding: 0 1px; }
+#grad-bottom-row .tb-field { display: flex; align-items: center; gap: 1px; padding: 0 6px 0 5px; border-left: 1px solid var(--border-soft); height: 100%; }
+#grad-bottom-row .tb-field .lbl { font-size: 11px; color: var(--text-muted); }
+/* gradient stop bar */
+#grad-bar-wrap { position: relative; height: 26px; border-radius: 6px; border: 1px solid var(--border-strong); }
+#grad-bar-wrap.hidden { display: none; }
+#grad-bar { position: absolute; inset: 0; border-radius: 5px; }
+#grad-stops { position: absolute; inset: 0; }
+.grad-stop {
+  position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.55);
+  transform: translate(-50%, -50%); cursor: ew-resize; padding: 0; z-index: 2;
+}
+.grad-stop.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 1px 3px rgba(0,0,0,0.55); }
+
+/* ===== On-canvas gradient ruler (Figma-style overlay) ===== */
+#gradient-ruler { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; z-index: 120; }
+#gradient-ruler.hidden { display: none; }
+#gradient-ruler .gr-line { position: absolute; height: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.4); transform-origin: 0 0; pointer-events: auto; }
+#gradient-ruler .gr-dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.4); transform: translate(-50%, -50%); pointer-events: auto; cursor: move; }
+#gradient-ruler .gr-end { width: 12px; height: 12px; cursor: move; }
+#gradient-ruler .gr-stop { width: 12px; height: 12px; cursor: ew-resize; }
 
 /* Theme segment control (View popover) */
 .seg {
@@ -342,6 +440,13 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
 .layer-item:hover { background: var(--bg-hover); }
 .layer-item.selected { background: var(--accent-soft); border-color: var(--accent-border); }
 .layer-item.selected.multi { background: var(--multi-soft); border-color: var(--multi-border); }
+/* A selected GROUP tints its child rows too — a LIGHTER blue with NO border,
+   so the eye reads the whole subtree as involved while only the group row
+   itself carries the full selected look (blue + border). A child selected
+   DIRECTLY (isolated layer inside a group) keeps the plain selected style. */
+.layer-item.in-selected-group { background: color-mix(in srgb, var(--accent-soft) 60%, transparent); }
+.layer-item.in-selected-group:hover { background: color-mix(in srgb, var(--accent-soft) 75%, var(--bg-hover)); }
+.layer-item.in-selected-group .layer-name { color: var(--text-bright); }
 .layer-thumb {
   width: 30px; height: 30px; border-radius: 4px; background: var(--bg-app);
   background-size: contain; background-position: center; background-repeat: no-repeat;
@@ -447,16 +552,19 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
 #gizmo.multi .gz-handle { border-color: #f59e0b; }
 .gz-handle[data-h="nw"], .gz-handle[data-h="se"] { cursor: nwse-resize; }
 .gz-handle[data-h="ne"], .gz-handle[data-h="sw"] { cursor: nesw-resize; }
-.gz-handle[data-h="n"], .gz-handle[data-h="s"] { cursor: ns-resize; }
-.gz-handle[data-h="e"], .gz-handle[data-h="w"] { cursor: ew-resize; }
 .gz-handle[data-h="nw"] { left: -5px; top: -5px; }
-.gz-handle[data-h="n"]  { left: calc(50% - 5px); top: -5px; }
 .gz-handle[data-h="ne"] { left: calc(100% - 5px); top: -5px; }
-.gz-handle[data-h="e"]  { left: calc(100% - 5px); top: calc(50% - 5px); }
 .gz-handle[data-h="se"] { left: calc(100% - 5px); top: calc(100% - 5px); }
-.gz-handle[data-h="s"]  { left: calc(50% - 5px); top: calc(100% - 5px); }
 .gz-handle[data-h="sw"] { left: -5px; top: calc(100% - 5px); }
-.gz-handle[data-h="w"]  { left: -5px; top: calc(50% - 5px); }
+/* Whole-EDGE grab strips: INVISIBLE full-length bands centered on each
+   border (±6px, extending 5px past the corners along the edge). Mid-edge
+   square handles are gone — corners render, edges GRAB (z-index 1 keeps
+   them under the corner squares). JS sets the rotation-aware cursor. */
+.gz-edge { position: absolute; background: transparent; pointer-events: auto; z-index: 1; }
+.gz-edge[data-h="n"] { left: -5px; right: -5px; top: -6px; height: 12px; cursor: ns-resize; }
+.gz-edge[data-h="s"] { left: -5px; right: -5px; bottom: -6px; height: 12px; cursor: ns-resize; }
+.gz-edge[data-h="w"] { top: -5px; bottom: -5px; left: -6px; width: 12px; cursor: ew-resize; }
+.gz-edge[data-h="e"] { top: -5px; bottom: -5px; right: -6px; width: 12px; cursor: ew-resize; }
 /* Rotation: no dedicated handle anymore — hover just OUTSIDE a corner
    handle shows the curved-arrow cursor (set from JS, angle-aware). */
 
@@ -519,7 +627,7 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
   font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden;
 }
 #statusbar b { color: var(--text-dim); font-weight: 500; }
-#statusbar .hint { margin-left: auto; color: var(--text-faint); }
+#statusbar .hint { margin-left: auto; color: var(--text-faint); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -700,6 +808,12 @@ select.ly-input { cursor: pointer; }
 .layer-item.child-layer .layer-name { font-size: 11.5px; }
 .layer-item.folder { background: color-mix(in srgb, var(--bg-panel) 55%, transparent); }
 .layer-item.folder > .layer-name { font-weight: 600; }
+/* A SELECTED folder row (group / pattern layer) keeps the FULL selected look:
+   the plain .folder tint above sits later in the sheet with the SAME
+   specificity, so without these it out-cascades .selected / .in-selected-group
+   and the row goes gray instead of blue. */
+.layer-item.folder.selected { background: var(--accent-soft); }
+.layer-item.folder.in-selected-group { background: color-mix(in srgb, var(--accent-soft) 60%, transparent); }
 .layer-arrow {
   width: 12px; height: 12px; flex-shrink: 0; display: inline-flex; align-items: center;
   justify-content: center; color: var(--text-faint); margin-right: 3px; border-radius: 3px;
@@ -826,18 +940,20 @@ select.ly-input { cursor: pointer; }
       </div>
 
       <div id="layer-props">
-        <div class="tb-divider"></div>
+        <span class="tb-gap" aria-hidden="true"></span>
         <span class="sz-field" data-prefix="X" title="Layer X — from the canvas origin, or from the pattern layer's top-left corner for its particles. Math works: 10+20, (50+10)/2, 50% = half the reference width">
           <input type="text" inputmode="decimal" autocomplete="off" id="input-pos-x">
         </span>
         <span class="sz-field" data-prefix="Y" title="Layer Y — from the canvas origin, or from the pattern layer's top-left corner for its particles. Math works: 10+20, (50+10)/2, 50% = half the reference height">
           <input type="text" inputmode="decimal" autocomplete="off" id="input-pos-y">
         </span>
+        <span class="tb-gap" aria-hidden="true"></span>
         <span class="sz-field" data-prefix="W" title="Width"><input type="text" inputmode="decimal" autocomplete="off" id="input-width" min="1" title="Width (px). Math works: 10+20, (50+10)/2, 50% = half the canvas width"></span>
         <button class="tb-lock" id="btn-lock" title="Lock aspect ratio">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
         </button>
         <span class="sz-field" data-prefix="H" title="Height"><input type="text" inputmode="decimal" autocomplete="off" id="input-height" min="1" title="Height (px). Math works: 10+20, (50+10)/2, 50% = half the canvas height"></span>
+        <span class="tb-gap" aria-hidden="true"></span>
         <div class="tb-field" title="Rotation (°)">
           <span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h17"/><path d="M4 19V5"/><path d="M4 11.5a7.5 7.5 0 0 1 7.5 7.5"/></svg></span>
           <input type="text" inputmode="decimal" autocomplete="off" id="input-rotation">
@@ -878,12 +994,62 @@ select.ly-input { cursor: pointer; }
       <span class="sz-field" data-prefix="H" title="Canvas height (px). Math works: 10+20, (50+10)/2, 50% = half the canvas height">
         <input type="text" inputmode="decimal" autocomplete="off" id="input-canvas-h" value="400" min="32" max="4096">
       </span>
-      <label class="bg-color-btn small" title="Canvas background color">
+      <!-- visual separation: canvas SIZE | canvas BACKGROUND -->
+      <div class="tb-divider"></div>
+      <!-- Canvas background: ONE swatch button — solid color or gradient
+           preview. Pattern tiles bake the background into their tile too. -->
+      <label class="bg-color-btn small layout-only" title="Canvas background color" id="bg-pick-label">
         <input type="color" id="canvas-bg-pick" value="#ffffff">
       </label>
+      <button class="bg-grad-btn" id="btn-bg-gradient" title="Canvas background — color or gradient"></button>
       <div class="tb-field" title="Background opacity — 0% is fully transparent">
+        <span class="lbl">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2.5"/>
+            <path d="M3 13l10 -10"/><path d="M9 21l12 -12"/><path d="M15 21l6 -6"/>
+          </svg>
+        </span>
         <input type="text" inputmode="decimal" autocomplete="off" id="input-canvas-bg-alpha" value="100" min="0" max="100">
         <span class="lbl">%</span>
+      </div>
+    </div>
+
+    <!-- ===== Color / gradient popover (Figma-style, per the screenshot) ===== -->
+    <div id="gradient-popover" class="hidden">
+      <!-- two tabs: solid fill / gradient (linear, radial, angular stay one tab) -->
+      <div id="grad-type-row">
+        <button class="grad-type-btn active" data-gt="solid" title="Solid fill">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></svg>
+        </button>
+        <button class="grad-type-btn" data-gt="gradient" title="Gradient fill">
+          <svg viewBox="0 0 24 24"><defs><linearGradient id="gsvg-grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0d99ff"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs><rect x="4" y="4" width="16" height="16" rx="3" fill="url(#gsvg-grad)"/></svg>
+        </button>
+      </div>
+
+      <!-- gradient: linear / radial / angular segment (angular = conic preview-only) -->
+      <div id="grad-kind-row" class="hidden">
+        <button data-gk="linear">Linear</button>
+        <button data-gk="radial">Radial</button>
+        <button data-gk="angular" title="Conic (angular) gradient">Angular</button>
+      </div>
+
+      <!-- the big saturation/value square (Figma's SV picker) -->
+      <div id="grad-sv">
+        <div id="grad-sv-cursor"></div>
+      </div>
+      <!-- hue slider -->
+      <div id="grad-hue"><div id="grad-hue-thumb"></div></div>
+      <!-- opacity slider -->
+      <div id="grad-alpha-slider"><div id="grad-alpha-thumb"></div></div>
+      <!-- hex field (the layer opacity lives on the TOP BAR, not here) -->
+      <div id="grad-bottom-row">
+        <input type="text" id="grad-hex" maxlength="7" spellcheck="false" title="Hex color of the selection">
+      </div>
+
+      <!-- gradient stop BAR (only in gradient mode): drag stops, click to add -->
+      <div id="grad-bar-wrap" class="hidden">
+        <div id="grad-bar"></div>
+        <div id="grad-stops"></div>
       </div>
     </div>
 
@@ -1246,6 +1412,7 @@ select.ly-input { cursor: pointer; }
     </div>
     <div id="guides"></div>
     <div id="marquee"></div>
+    <div id="gradient-ruler" class="hidden"></div>
     <div id="gizmo" class="hidden"></div>
     <canvas id="ruler-top"></canvas>
     <canvas id="ruler-left"></canvas>
@@ -1335,6 +1502,7 @@ const dom = {
   btnNewBoard: $("btn-new-board"), boardList: $("board-list"),
   btnLock: $("btn-lock"), inputCanvasW: $("input-canvas-w"), inputCanvasH: $("input-canvas-h"),
   btnCanvasLock: $("btn-canvas-lock"), bgPick: $("canvas-bg-pick"), inputBgAlpha: $("input-canvas-bg-alpha"),
+  gradientPopover: $("gradient-popover"), btnBgGradient: $("btn-bg-gradient"),
   tabsBar: $("tabs-bar"), layerControls: $("layer-controls"),
   layerControlsDivider: $("layer-controls-divider"), layerProps: $("layer-props"),
   inputPosX: $("input-pos-x"), inputPosY: $("input-pos-y"),
@@ -1361,6 +1529,135 @@ function hexToRgba(hex, alpha = 1) {
   const c = m || "ffffff";
   const r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
   return "rgba(" + r + "," + g + "," + b + "," + clamp(alpha, 0, 1) + ")";
+}
+
+/* ========================= BACKGROUND GRADIENT (layout) =========================
+   A layout page's background can be a solid color or a GRADIENT, Figma-style.
+   Model on the artboard:
+     bgType: "solid" | "gradient"        (absent/legacy = solid)
+     bgGradient: {
+       type: "linear" | "radial",
+       p0: {x, y}, p1: {x, y},        start/end points, FRACTIONS of the page (0..1)
+       stops: [{pos: 0..1, color: "#rrggbb"}]
+     }
+   The on-canvas paint derives from p0/p1 exactly like Figma's draggable
+   gradient ruler; `angle` in a legacy file is migrated to p0/p1 on load.
+   The gradient paints at the page's OWN alpha (bgAlpha multiplies every stop),
+   both on the main canvas and in every export/bake. */
+function validStops(stops) {
+  return Array.isArray(stops) && stops.length >= 2
+    && stops.every(s => s && typeof s.pos === "number" && isFinite(s.pos)
+      && /^#?([0-9a-f]{6})$/i.test(s.color || ""));
+}
+/* Gradient points may live OUTSIDE the canvas (Figma-style): up to one full
+   page beyond each edge (-1..2 in page fractions), so a gradient can start
+   before or end after the visible page. */
+const GRAD_EXTENT = 1;
+function gradPoint(p) {
+  if (!p || typeof p !== "object") return null;
+  if (typeof p.x !== "number" || !isFinite(p.x) || typeof p.y !== "number" || !isFinite(p.y)) return null;
+  return { x: clamp(p.x, -GRAD_EXTENT, 1 + GRAD_EXTENT), y: clamp(p.y, -GRAD_EXTENT, 1 + GRAD_EXTENT) };
+}
+/* CSS-convention angle (0deg = up, 90deg = right) -> p0/p1 across the page:
+   the line through the CENTER at that angle, spanning the page edge to edge. */
+function angleToPoints(angleDeg) {
+  const rad = degToRad(angleDeg - 90);
+  const dx = Math.cos(rad), dy = Math.sin(rad);
+  // half-length so the segment covers the whole unit square edge to edge
+  const L = (Math.abs(dx) + Math.abs(dy)) / 2 || 0.5;
+  return { p0: { x: 0.5 - dx * L, y: 0.5 - dy * L }, p1: { x: 0.5 + dx * L, y: 0.5 + dy * L } };
+}
+function pointsToAngle(p0, p1) {
+  const dx = p1.x - p0.x, dy = p1.y - p0.y;
+  if (!dx && !dy) return 90;
+  // CSS convention: 0° = up, 90° = right. Screen y is DOWN, so the angle is
+  // measured from the up-vector (0,-1) to (dx,dy): atan2(dx, -dy).
+  return normalizeAngle(radToDeg(Math.atan2(dx, -dy)));
+}
+function normalizeBgGradient(g) {
+  if (!g || typeof g !== "object") return null;
+  const type = g.type === "radial" ? "radial" : (g.type === "angular" ? "angular" : "linear");
+  let stops = Array.isArray(g.stops) ? g.stops.filter(s => s && typeof s.pos === "number" && isFinite(s.pos)) : [];
+  stops = stops.map(s => ({ pos: clamp(s.pos, 0, 1), color: /^#?([0-9a-f]{6})$/i.test(s.color || "") ? s.color : "#ffffff" }));
+  if (stops.length < 2) return null;
+  stops.sort((a, b) => a.pos - b.pos);
+  // first at 0, last at 1 — the bar and the canvas agree on the extent
+  stops[0].pos = 0; stops[stops.length - 1].pos = 1;
+  let p0 = gradPoint(g.p0), p1 = gradPoint(g.p1);
+  if (!p0 || !p1 || (p0.x === p1.x && p0.y === p1.y)) {
+    // legacy angle-only gradient -> points; degenerate points -> 90deg default
+    const pts = angleToPoints(typeof g.angle === "number" && isFinite(g.angle) ? g.angle : 90);
+    p0 = pts.p0; p1 = pts.p1;
+  }
+  return { type, p0, p1, stops };
+}
+function defaultBgGradient() {
+  const pts = angleToPoints(90);
+  return { type: "linear", ...pts, stops: [{ pos: 0, color: "#0d99ff" }, { pos: 1, color: "#ffffff" }] };
+}
+function cloneBgGradient(g) {
+  const n = normalizeBgGradient(g);
+  return n ? { type: n.type, p0: { ...n.p0 }, p1: { ...n.p1 }, stops: n.stops.map(s => ({ ...s })) } : null;
+}
+/* The CSS/canvas paint of the current background, at alpha — a plain color
+   string or a parsed canvas gradient object for fillStyle. */
+function bgFillStyle(c, ab, w, h, alpha) {
+  const g = ab.bgType === "gradient" ? normalizeBgGradient(ab.bgGradient) : null;
+  if (!g) return hexToRgba(ab.backgroundColor, alpha);
+  if (g.type === "angular") return { angular: g, alpha };   // painted sector-by-sector (no canvas conic API)
+  let grad;
+  if (g.type === "radial") {
+    // Figma radial: circle from p0 (center) reaching p1's distance to p0
+    const cx = g.p0.x * w, cy = g.p0.y * h;
+    const r = Math.hypot((g.p1.x - g.p0.x) * w, (g.p1.y - g.p0.y) * h);
+    grad = c.createRadialGradient(cx, cy, 0, cx, cy, Math.max(r, 0.5));
+  } else {
+    grad = c.createLinearGradient(g.p0.x * w, g.p0.y * h, g.p1.x * w, g.p1.y * h);
+  }
+  g.stops.forEach(s => grad.addColorStop(s.pos, hexToRgba(s.color, alpha)));
+  return grad;
+}
+/* Paint an ANGULAR (conic) gradient: many thin wedges around p0, colored by
+   the stops. Used by renderMain/bakeTile when bgFillStyle returns angular. */
+function paintAngular(c, w, h, spec) {
+  const g = spec.angular, alpha = spec.alpha;
+  const cx = g.p0.x * w, cy = g.p0.y * h;
+  const a0 = Math.atan2(g.p1.y - g.p0.y, g.p1.x - g.p0.x);   // stop 0 direction
+  const R = Math.hypot(w, h);                                 // covers any corner
+  const N = 360;                                              // 1° wedges: smooth enough
+  const colAt = (t) => hexToRgba(colorAtPos(g, ((t % 1) + 1) % 1), alpha);
+  for (let i = 0; i < N; i++) {
+    const t0 = i / N, t1 = (i + 1) / N;
+    c.beginPath();
+    c.moveTo(cx, cy);
+    c.arc(cx, cy, R, a0 + t0 * Math.PI * 2, a0 + t1 * Math.PI * 2);
+    c.closePath();
+    c.fillStyle = colAt((t0 + t1) / 2);
+    c.fill();
+  }
+}
+/* Fill helper used by renderMain/bakeTile: understands the angular spec. */
+function paintBackground(c, ab, w, h, alpha) {
+  const fs = bgFillStyle(c, ab, w, h, alpha);
+  if (fs && fs.angular) paintAngular(c, w, h, fs);
+  else { c.fillStyle = fs; c.fillRect(0, 0, w, h); }
+}
+/* A small live preview of the gradient for the toolbar swatch / popovers. */
+function bgGradientCss(g) {
+  const n = normalizeBgGradient(g); if (!n) return "linear-gradient(90deg, #0d99ff, #ffffff)";
+  const stops = n.stops.map(s => s.color + " " + Math.round(s.pos * 100) + "%").join(", ");
+  if (n.type === "angular") {
+    // CSS conic: 0% stop at the p0->p1 direction (canvas paints the same)
+    const a = Math.round(pointsToAngle(n.p0, n.p1));
+    return "conic-gradient(from " + a + "deg at " + Math.round(n.p0.x * 100) + "% " + Math.round(n.p0.y * 100) + "%, " + stops + ")";
+  }
+  if (n.type === "radial") {
+    // CSS circle radius can't be a percentage — the swatch preview uses the
+    // default farthest-corner circle centered at p0 (approximate; the CANVAS
+    // paints the exact p0->p1 radius). Stops and center stay true.
+    return "radial-gradient(circle at " + Math.round(n.p0.x * 100) + "% " + Math.round(n.p0.y * 100) + "%, " + stops + ")";
+  }
+  return "linear-gradient(" + Math.round(pointsToAngle(n.p0, n.p1)) + "deg, " + stops + ")";
 }
 
 /* ============================== STATE ==============================
@@ -1621,6 +1918,8 @@ const ProjectStorage = (() => {
       id: ab.id, name: ab.name, kind: ab.kind || "pattern",
       canvasSize: { ...ab.canvasSize },
       backgroundColor: ab.backgroundColor, bgAlpha: ab.bgAlpha, previewMode: !!ab.previewMode,
+      bgType: ab.bgType === "gradient" ? "gradient" : undefined,
+      bgGradient: ab.bgType === "gradient" ? normalizeBgGradient(ab.bgGradient) || undefined : undefined,
       layers: ab.layers.map(layerJSON),
       guides: (ab.guides || []).map(guideJSON),
     };
@@ -1704,6 +2003,7 @@ const ProjectStorage = (() => {
   function artboardSig(ab) {
     return JSON.stringify([
       ab.kind || "pattern", ab.name, ab.canvasSize.width, ab.canvasSize.height, ab.backgroundColor, ab.bgAlpha, !!ab.previewMode,
+      ab.bgType === "gradient" ? "g:" + JSON.stringify(normalizeBgGradient(ab.bgGradient)) : "s",
       ab.layers.map(l => [l.type || 0, l.kind || 0, l.assetId || 0, l.patternId || 0, l.parentId || l.parentLayerId || 0, l.name,
         l.x || 0, l.y || 0, l.width || 0, l.height || 0, l.rotation || 0, l.opacity, l.visible, l.flipH, l.flipV, l.locked,
         l.kind === "pattern" ? JSON.stringify(l.hiddenParticles || {}) : 0]),
@@ -1757,9 +2057,10 @@ const ProjectStorage = (() => {
 
   /* ---- Meta -> runtime objects ---- */
   function layerFromMeta(l) {
-    if (l.type === "group") {   // plain folder
+    if (l.type === "group") {   // folder WITH its own frame (scale/rotate params)
       return { id: l.id || uid("grp"), type: "group", name: l.name || "Group", visible: l.visible !== false,
-               locked: !!l.locked, collapsed: !!l.collapsed, parentId: l.parentId || null };
+               locked: !!l.locked, collapsed: !!l.collapsed, parentId: l.parentId || null,
+               x: l.x || 0, y: l.y || 0, width: l.width || 0, height: l.height || 0, rotation: l.rotation || 0 };
     }
     const o = {
       id: l.id || uid("layer"), assetId: l.assetId, name: l.name || "Layer",
@@ -1782,6 +2083,8 @@ const ProjectStorage = (() => {
       canvasSize: m.canvasSize || { width: 400, height: 400 },
       backgroundColor: transparent ? "#ffffff" : m.backgroundColor,
       bgAlpha: transparent ? 0 : (typeof m.bgAlpha === "number" ? m.bgAlpha : 100),
+      bgType: m.bgType === "gradient" && normalizeBgGradient(m.bgGradient) ? "gradient" : "solid",
+      bgGradient: m.bgType === "gradient" ? normalizeBgGradient(m.bgGradient) : null,
       layers: (m.layers || []).map(layerFromMeta),
       guides: (m.guides || []).map(g => ({ id: g.id || uid("guide"), type: g.type === "v" ? "v" : "h", pos: g.pos || 0 })),
       zoom: 1, pan: { x: 0, y: 0 }, previewMode: false,
@@ -1956,6 +2259,11 @@ const History = (() => {
       id: ab.id, name: ab.name, kind: ab.kind || "pattern",
       canvasSize: { ...ab.canvasSize },
       backgroundColor: ab.backgroundColor, bgAlpha: ab.bgAlpha, previewMode: !!ab.previewMode,
+      bgType: ab.bgType === "gradient" ? "gradient" : "solid",
+      // the gradient is copied BY VALUE (cloneBgGradient deep-copies p0/p1 and
+      // every stop) — a shared stops array would leak later edits into the
+      // snapshot (undo would keep them)
+      bgGradient: ab.bgType === "gradient" ? (cloneBgGradient(ab.bgGradient) || defaultBgGradient()) : null,
       zoom: ab.zoom, pan: { ...ab.pan },
       // hiddenParticles MUST be copied by value: a shared reference would let
       // later extractions leak into the snapshot (undo would keep them hidden)
@@ -2182,7 +2490,7 @@ function newLayout(name, w, h) {
   return {
     id: uid("lay"), kind: "layout", name: name || "Layout",
     canvasSize: { width: Math.round(w), height: Math.round(h) },
-    backgroundColor: "#ffffff", bgAlpha: 100,
+    backgroundColor: "#ffffff", bgAlpha: 100, bgType: "solid", bgGradient: null,
     layers: [], guides: [], zoom: 1, pan: { x: 0, y: 0 }, previewMode: false,
   };
 }
@@ -2482,6 +2790,11 @@ async function addFiles(fileList) {
 function updateLayer(id, props) {
   const layer = getLayer(id); if (!layer) return;
   Object.assign(layer, props);
+  // a direct geometry edit of a grouped layer (field, scrub, alignment…)
+  // re-draws the owning group's frame around its layers
+  if ("x" in props || "y" in props || "width" in props || "height" in props || "rotation" in props) {
+    refitGroupsAround([id]);
+  }
   Scheduler.mark({ canvas: true });
   ProjectStorage.scheduleAutosave();
 }
@@ -2550,7 +2863,14 @@ function duplicateSelected() {
     ab.layers.splice(end, 0, ...arr);
     clones.push(...arr);
   });
-  if (clones.length) { state.selectedLayerIds = clones.map(c => c.id); state.lastClickedLayerId = clones[clones.length - 1].id; }
+  if (clones.length) {
+    state.selectedLayerIds = clones.map(c => c.id); state.lastClickedLayerId = clones[clones.length - 1].id;
+    // a clone dropped INSIDE a group (child duplicated) re-draws the owning
+    // group's frame around its layers (keeping the frame's angle)
+    const pset = new Set();
+    clones.forEach(c => { if (c.parentId) pset.add(c.parentId); });
+    pset.forEach(pid => { const g = getLayer(pid); if (isGroupLayer(g)) syncGroupFrame(ab, g, false); });
+  }
   refreshAfterStructureChange();
 }
 /* Group toggle for the eye/lock buttons (toolbar + context menu): if EVERY
@@ -2602,6 +2922,16 @@ function resetTransformations(ids) {
   if (!list.length) return;
   History.checkpoint();
   let changed = false;
+  // selected GROUPS: reset their own frame params — rotation to 0, frame
+  // re-fit onto the children AABB (children keep their own transforms)
+  (ids || state.selectedLayerIds).forEach(id => {
+    const g = getLayer(id);
+    if (!isGroupLayer(g)) return;
+    if (!groupFrameOf(g) && !g.rotation) return;
+    g.rotation = 0;
+    syncGroupFrame(ab, g, false);
+    changed = true;
+  });
   list.forEach(l => {
     if (isGroupLayer(l)) return;
     let nw = l.width, nh = l.height;
@@ -2627,7 +2957,158 @@ function resetTransformations(ids) {
 
 /* ============================== GROUPS (folders) ============================== */
 function newGroupLayer(name) {
-  return { id: uid("grp"), type: "group", name: name || "Group", visible: true, locked: false, collapsed: false, parentId: null };
+  return { id: uid("grp"), type: "group", name: name || "Group", visible: true, locked: false, collapsed: false,
+           parentId: null, x: 0, y: 0, width: 0, height: 0, rotation: 0 };
+}
+/* ================= GROUP TRANSFORM PARAMS =================
+   A group has its OWN geometry (x/y/w/h/rotation) — its frame — exactly like
+   a layer. The frame is PERSISTENT: it survives deselect/reselect, undo and
+   save/load, and it is what the scale/rotate params of the group mean.
+   Children keep their own transforms "inside" the group: a group gesture
+   composes onto every child at once (the gesture math below), and the frame
+   remembers the result. Adding a layer into an existing group keeps its
+   visual params untouched and just GROWS the frame (keeping its angle) to
+   enclose it; taking a layer out leaves it with the combined (visual)
+   params — so the canvas never changes, only the bookkeeping. */
+/* The group's stored frame, or null while it has none (a fresh empty folder). */
+function groupFrameOf(g) {
+  return g && g.width > 0 && g.height > 0 ? { cx: g.x + g.width / 2, cy: g.y + g.height / 2, w: g.width, h: g.height, rot: g.rotation || 0 } : null;
+}
+/* Corners of a layer's rotated rect, in the FRAME-LOCAL system of {cx,cy,rot}
+   (degrees). Returns the union extents per axis. */
+function rectExtentInFrame(l, f) {
+  const r = degToRad(f.rot), cos = Math.cos(r), sin = Math.sin(r);
+  const cx = l.x + l.width / 2, cy = l.y + l.height / 2;
+  const lr = degToRad(l.rotation || 0), lc = Math.cos(lr), ls = Math.sin(lr);
+  const hw = l.width / 2, hh = l.height / 2;
+  let loX = Infinity, hiX = -Infinity, loY = Infinity, hiY = -Infinity;
+  [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].forEach(([dx, dy]) => {
+    const wx = cx + dx * lc - dy * ls, wy = cy + dx * ls + dy * lc;   // world corner
+    const ox = wx - f.cx, oy = wy - f.cy;
+    const lx = ox * cos + oy * sin, ly = -ox * sin + oy * cos;       // frame-local
+    if (lx < loX) loX = lx; if (lx > hiX) hiX = lx;
+    if (ly < loY) loY = ly; if (ly > hiY) hiY = ly;
+  });
+  return { loX, hiX, loY, hiY };
+}
+/* Re-fit a group's frame around its children. expandOnly keeps the current
+   frame's extent and only GROWS it (a layer added to a rotated group widens
+   the frame without moving the rest); exact rebuilds it onto the children
+   (group creation, reset). The frame angle never changes here. */
+function syncGroupFrame(ab, g, expandOnly) {
+  if (!ab || !isGroupLayer(g)) return;
+  const ds = descendantsOf(ab, g.id);
+  if (!ds.length) return;                            // an empty folder keeps its frame
+  const cur = groupFrameOf(g);
+  const f = cur || { cx: 0, cy: 0, rot: 0 };         // no frame yet -> world axes
+  let loX = Infinity, hiX = -Infinity, loY = Infinity, hiY = -Infinity;
+  const take = e => {
+    loX = Math.min(loX, e.loX); hiX = Math.max(hiX, e.hiX);
+    loY = Math.min(loY, e.loY); hiY = Math.max(hiY, e.hiY);
+  };
+  ds.forEach(d => take(rectExtentInFrame(d, f)));
+  if (expandOnly && cur) take(rectExtentInFrame({ x: cur.cx - cur.w / 2, y: cur.cy - cur.h / 2, width: cur.w, height: cur.h, rotation: f.rot }, f));
+  if (!isFinite(loX)) return;
+  const w = Math.max(1, hiX - loX), h = Math.max(1, hiY - loY);
+  const r = degToRad(f.rot), cos = Math.cos(r), sin = Math.sin(r);
+  const mcx = (loX + hiX) / 2, mcy = (loY + hiY) / 2;                 // union center, frame-local
+  const ncx = f.cx + mcx * cos - mcy * sin, ncy = f.cy + mcx * sin + mcy * cos;
+  g.x = ncx - w / 2; g.y = ncy - h / 2; g.width = w; g.height = h;
+  if (!cur) g.rotation = 0;
+  // Keep the REMEMBERED selection box in sync with the layer it mirrors.
+  // The move/resize gestures drive the cached box (rotated/spread frames) and
+  // write it BACK onto the group layer — a stale cache here would roll the
+  // frame to its pre-refit geometry on the next group drag (e.g. after an
+  // isolated child move re-fit the frame).
+  const gb = state.groupBox;
+  if (gb && gb.key === groupFrameKeyOf([g.id])) {
+    gb.cx = ncx; gb.cy = ncy; gb.w = w; gb.h = h; gb.rot = f.rot;
+  }
+}
+/* A remembered frame box (from a gesture) is also the group layer's OWN
+   geometry: write it back so the params survive selection changes, undo and
+   save/load. Finds the group whose flattened-children key matches the box. */
+function syncGroupBoxToLayer(gb) {
+  if (!gb) return;
+  const ab = getActiveArtboard(); if (!ab) return;
+  for (const g of ab.layers) {
+    if (!isGroupLayer(g)) continue;
+    if (groupFrameKeyOf([g.id]) !== gb.key) continue;
+    g.x = gb.cx - gb.w / 2; g.y = gb.cy - gb.h / 2;
+    g.width = gb.w; g.height = gb.h; g.rotation = gb.rot || 0;
+    return;
+  }
+}
+/* After a CTRL-SPREAD resize the frame may end up SMALLER than the layers
+   (they keep their sizes while the frame shrinks). Re-fit the frame onto the
+   layers' union extent in the frame's own (rotated) axes — nothing sticks
+   out, the angle is kept. */
+function refitGroupBoxToLayers(layerIds) {
+  const gb = state.groupBox; if (!gb) return;
+  const ab = getActiveArtboard(); if (!ab) return;
+  const f = { cx: gb.cx, cy: gb.cy, rot: gb.rot || 0 };
+  let loX = Infinity, hiX = -Infinity, loY = Infinity, hiY = -Infinity;
+  (layerIds || []).forEach(id => {
+    const l = getLayer(id); if (!l) return;
+    const e = rectExtentInFrame(l, f);
+    loX = Math.min(loX, e.loX); hiX = Math.max(hiX, e.hiX);
+    loY = Math.min(loY, e.loY); hiY = Math.max(hiY, e.hiY);
+  });
+  if (!isFinite(loX)) return;
+  const w = Math.max(1, hiX - loX), h = Math.max(1, hiY - loY);
+  const r = degToRad(f.rot), cos = Math.cos(r), sin = Math.sin(r);
+  const mcx = (loX + hiX) / 2, mcy = (loY + hiY) / 2;
+  gb.cx = f.cx + mcx * cos - mcy * sin;
+  gb.cy = f.cy + mcx * sin + mcy * cos;
+  gb.w = w; gb.h = h;
+  syncGroupBoxToLayer(gb);
+}
+/* After layers that BELONG to a group were transformed DIRECTLY (an isolated
+   child drag, a field edit, a nudge — anything that does not go through a
+   group gesture), every owning group's own frame is re-drawn around its
+   layers: re-selecting the group must show the frame where the content is
+   NOW, not where it was before the child moved. Groups whose frame is
+   gesture-driven (the group itself is selected) are skipped — their frame is
+   synced by the gesture itself. */
+function refitGroupsAround(ids) {
+  const ab = getActiveArtboard(); if (!ab) return;
+  const seen = new Set();
+  ids.forEach(id => {
+    const l = getLayer(id); if (!l) return;
+    ancestorIds(ab, l).forEach(pid => {
+      if (seen.has(pid)) return;
+      seen.add(pid);
+      const g = getLayer(pid);
+      if (isGroupLayer(g) && !state.selectedLayerIds.includes(pid)) syncGroupFrame(ab, g, false);
+    });
+  });
+}
+/* The SELECTION KEY a group frame is remembered under: the FLATTENED set of
+   transformed layers — exactly what flattenForTransform yields for the
+   gesture. A group contributes its descendants (NOT itself), so selecting
+   the group by clicking any child, or flattening it in a gesture, or
+   multi-selecting its children — all find the SAME remembered box. */
+function groupFrameKeyOf(ids) {
+  const ab = getActiveArtboard();
+  const set = new Set(ids);
+  const lift = new Set();
+  set.forEach(id => {
+    const l = ab ? getLayer(id) : null;
+    if (l && isGroupLayer(l)) descendantsOf(ab, id).forEach(d => lift.add(d.id));
+    else lift.add(id);
+  });
+  return groupKeyOf([...lift]);
+}
+/* The remembered ROTATED frame of a group selection — or null when the
+   selection has no remembered rotation. A group keeps its rotated frame in
+   state.groupBox exactly like a multi-selection: the children move but the
+   frame's own angle survives, and re-selecting the group shows it rotated. */
+function rememberedGroupFrame(sel) {
+  const key = groupFrameKeyOf(sel.map(l => l.id));
+  const gb = state.groupBox;
+  if (gb && gb.key === key && (gb.rot !== 0 || gb.spread)) return gb;
+  // a SINGLE GROUP is the same case: its children are the flat selection
+  return null;
 }
 /* "+" -> "Add group": an EMPTY folder the user can drop layers into. A single
    selected folder takes it (it lands inside), otherwise it goes on top. */
@@ -2667,6 +3148,7 @@ function groupSelected() {
   });
   const at = Math.max(0, Math.min(firstIdx, ab.layers.length));
   ab.layers.splice(at, 0, grp, ...moved);
+  syncGroupFrame(ab, grp, false);   // the group is born with its own frame = children AABB
   state.selectedLayerIds = [grp.id]; state.lastClickedLayerId = grp.id;
   refreshAfterStructureChange();
 }
@@ -2803,6 +3285,14 @@ function moveLayersRel(ids, targetId, rel) {
   }
   History.checkpoint();
   applyLayerMove(ab, valid, targetId, rel);
+  // a layer JOINING a group keeps its visual params and the group's frame is
+  // re-drawn around its layers (keeping its angle) — the canvas never changes
+  const parents = new Set();
+  valid.forEach(id => { const l = getLayer(id); if (l && l.parentId) parents.add(l.parentId); });
+  parents.forEach(pid => {
+    const g = getLayer(pid);
+    if (isGroupLayer(g)) syncGroupFrame(ab, g, false);
+  });
   refreshAfterStructureChange();
   return true;
 }
@@ -2967,7 +3457,9 @@ const Renderer = (() => {
 
   /* Which shifted copies (dx, dy) of a rotated layer intersect a region.
      Region = the canvas by default; ext > 0 widens it by ext world px on every
-     side (the beyond-canvas ghost strip). */
+     side (the beyond-canvas ghost strip). Offsets run over EVERY canvas-size
+     multiple that can reach the region — a layer wider than two canvases
+     shows several copies at once (fill, marquee, hit-test all agree). */
   function tilesForLayer(ab, layer, ext) {
     if (ab.kind === "layout") return [[0, 0]];   // a page layer never wraps — no seamless tiling
     const W = ab.canvasSize.width, H = ab.canvasSize.height, E = ext || 0;
@@ -2976,8 +3468,13 @@ const Renderer = (() => {
     const ah = (Math.abs(layer.width * Math.sin(r)) + Math.abs(layer.height * Math.cos(r))) / 2;
     const cx = layer.x + layer.width / 2, cy = layer.y + layer.height / 2;
     const out = [];
-    for (const dx of [0, -W, W]) {
-      for (const dy of [0, -H, H]) {
+    // k range: the copy's AABB must cross the widened region on the axis
+    const kXs = [], kYs = [];
+    for (let k = Math.floor((-E - aw - cx) / W) - 1; k <= Math.ceil((W + E + aw - cx) / W) + 1; k++) kXs.push(k);
+    for (let k = Math.floor((-E - ah - cy) / H) - 1; k <= Math.ceil((H + E + ah - cy) / H) + 1; k++) kYs.push(k);
+    for (const kx of kXs) {
+      for (const ky of kYs) {
+        const dx = kx * W, dy = ky * H;
         const x0 = cx + dx - aw, x1 = cx + dx + aw, y0 = cy + dy - ah, y1 = cy + dy + ah;
         if (x1 > -E && x0 < W + E && y1 > -E && y0 < H + E) out.push([dx, dy]);
       }
@@ -3008,7 +3505,8 @@ const Renderer = (() => {
      Extracted particles (hidden instances) force per-instance drawing. ---- */
   const bakeCache = new Map();       // pattern artboard id + bake width -> { sig, tile, thumb }
   function patternSig(pat) {
-    return JSON.stringify([pat.canvasSize.width, pat.canvasSize.height, pat.backgroundColor, pat.bgAlpha,
+    return JSON.stringify([pat.canvasSize.width, pat.canvasSize.height, pat.backgroundColor, pat.bgAlpha, pat.bgType,
+      pat.bgType === "gradient" ? pat.bgGradient : null,   // background changes re-bake the tile
       pat.layers.map(l => [l.assetId || 0, Math.round(l.x * 2) / 2, Math.round(l.y * 2) / 2, Math.round(l.width), Math.round(l.height), Math.round(l.rotation * 10) / 10, l.opacity, l.visible, l.flipH, l.flipV])]);
   }
   /* The baked tile is RE-SAMPLED content (assets -> tile bitmap), so drawing
@@ -3046,6 +3544,32 @@ const Renderer = (() => {
     return e;
   }
   function patternThumbURL(pat) { return pat ? (getBaked(pat).thumb || "") : ""; }
+  /* Background-only tile of a pattern (solid/gradient, NO particles) — the
+     per-instance fill paints it under the particles so a pattern with its own
+     background never lets the page's canvas color show through, while
+     EXTRACTED instances leave no ghost (the full baked tile is not used). */
+  const bgTileCache = new Map();
+  function bgTileFor(pat, bakeW) {
+    const native = Math.max(16, Math.round(pat.canvasSize.width || 16));
+    const bw = clamp(Math.round(bakeW || native), 16, native);
+    const sig = JSON.stringify([pat.canvasSize.width, pat.canvasSize.height, pat.backgroundColor, pat.bgAlpha, pat.bgType,
+      pat.bgType === "gradient" ? pat.bgGradient : null]);
+    const key = pat.id + "@" + bw;
+    let e = bgTileCache.get(key);
+    if (!e || e.sig !== sig) {
+      if (bgTileCache.size > 24) bgTileCache.clear();
+      const s = bw / native;
+      const off = document.createElement("canvas");
+      off.width = Math.max(1, Math.round(pat.canvasSize.width * s)); off.height = Math.max(1, Math.round(pat.canvasSize.height * s));
+      const c = off.getContext("2d");
+      c.scale(s, s);
+      const alpha = clamp((typeof pat.bgAlpha === "number" ? pat.bgAlpha : 100) / 100, 0, 1);
+      if (alpha > 0) paintBackground(c, pat, pat.canvasSize.width, pat.canvasSize.height, alpha);
+      e = { sig, tile: off };
+      bgTileCache.set(key, e);
+    }
+    return e.tile;
+  }
   /* Local tile range (i, j) of a pattern layer that covers the region. The
      range is computed in the UNFLIPPED frame and mirrored back for flipped
      layers (a flip maps tile i -> -i). ext widens the region beyond the
@@ -3157,7 +3681,33 @@ const Renderer = (() => {
       c.restore();
       return;
     }
-    // per-instance drawing: extracted instances are simply skipped
+    // per-instance drawing: extracted instances are skipped, but the tile's
+    // own BACKGROUND (solid/gradient) still paints under the particles —
+    // a page's canvas background must never show through a pattern that
+    // has its own background. The bg tile contains ONLY the background
+    // (no particles), so extracted instances leave no ghosts.
+    const bgTile = bgTileFor(F.pat, bakeWidthFor(F.pat, Math.max(16, TW * (O.scale || 1))));
+    c.save();
+    c.globalAlpha = alpha;
+    c.translate(r.cx, r.cy);
+    c.rotate(degToRad(pLayer.rotation || 0));
+    c.scale(F.fx, F.fy);
+    const bgPat = c.createPattern(bgTile, "repeat");
+    if (bgPat && bgPat.setTransform) {
+      bgPat.setTransform(new DOMMatrix().translate(-TW / 2, -TH / 2).scale(TW / bgTile.width, TH / bgTile.height));
+      c.fillStyle = bgPat;
+      c.fillRect(r.i0 * TW - TW / 2, r.j0 * TH - TH / 2, (r.i1 - r.i0 + 1) * TW, (r.j1 - r.j0 + 1) * TH);
+    } else {
+      for (let i = r.i0; i <= r.i1; i++) {
+        for (let j = r.j0; j <= r.j1; j++) {
+          c.save();
+          c.translate(i * TW, j * TH);
+          c.drawImage(bgTile, -TW / 2, -TH / 2, TW, TH);
+          c.restore();
+        }
+      }
+    }
+    c.restore();
     for (const l of F.pat.layers) {
       if (!l.visible) continue;
       const asset = AssetManager.get(l.assetId); if (!asset) continue;
@@ -3212,11 +3762,14 @@ const Renderer = (() => {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = inter ? "medium" : "high";
     ctx.clearRect(0, 0, ab.canvasSize.width, ab.canvasSize.height);
-    // background = color * alpha (0% = fully transparent, checker shows through)
+    // background = color/gradient * alpha (0% = fully transparent, checker shows through)
     const alpha = clamp((typeof ab.bgAlpha === "number" ? ab.bgAlpha : 100) / 100, 0, 1);
-    cv.classList.toggle("bg-solid", alpha >= 1);
-    cv.style.backgroundColor = alpha > 0 ? hexToRgba(ab.backgroundColor, alpha) : "#ffffff";
-    if (alpha > 0) { ctx.fillStyle = hexToRgba(ab.backgroundColor, alpha); ctx.fillRect(0, 0, ab.canvasSize.width, ab.canvasSize.height); }
+    const isGrad = ab.bgType === "gradient" && !!normalizeBgGradient(ab.bgGradient);
+    cv.classList.toggle("bg-solid", alpha >= 1 && !isGrad);
+    cv.style.backgroundColor = "";   // a gradient paints on the canvas itself; no CSS color may shine through
+    if (alpha > 0) {
+      paintBackground(ctx, ab, ab.canvasSize.width, ab.canvasSize.height, alpha);
+    }
     if (ab.kind === "layout") {
       drawLayoutPage(ctx, ab, { scale: dpr });
     } else {
@@ -3371,16 +3924,22 @@ const Renderer = (() => {
       // PATTERN edit mode, mid-drag: BEYOND the canvas only the ORIGINAL of
       // each dragged layer is shown, semi-transparent — no wrapped
       // instances, no cutting at the canvas edge: what left the canvas is
-      // simply still visible, like a separate layer dragged out.
+      // simply still visible, like a separate layer dragged out. Any OTHER
+      // layer resting fully outside does not exist and is not shown (it
+      // re-anchors on its own release).
       for (const l of ghostCandidates(ab)) {
         const asset = AssetManager.get(l.assetId); if (!asset) continue;
-        const alpha = dragged.has(l.id) ? DRAG_ALPHA : GHOST_ALPHA;
-        drawLayerOn(g, l, asset, 0, 0, alpha);
+        const isDragged = dragged.has(l.id);
+        if (!isDragged && (l.x + l.width <= 0 || l.x >= W || l.y + l.height <= 0 || l.y >= H)) continue;
+        drawLayerOn(g, l, asset, 0, 0, isDragged ? DRAG_ALPHA : GHOST_ALPHA);
       }
     } else {
       // idle: only the real out-of-canvas parts — ONE copy per layer at its
-      // true position (the wrapped "instances" were the confusion bug)
+      // true position (the wrapped "instances" were the confusion bug).
+      // PATTERN edit mode: a layer resting FULLY outside does not exist —
+      // nothing anchors there, so nothing is shown beyond the canvas.
       for (const l of ghostCandidates(ab)) {
+        if (!isLayout(ab) && (l.x + l.width <= 0 || l.x >= W || l.y + l.height <= 0 || l.y >= H)) continue;
         const asset = AssetManager.get(l.assetId); if (!asset) continue;
         drawLayerOn(g, l, asset, 0, 0, GHOST_ALPHA);
       }
@@ -3421,8 +3980,7 @@ const Renderer = (() => {
     c.imageSmoothingQuality = "high";
     const alpha = clamp((typeof ab.bgAlpha === "number" ? ab.bgAlpha : 100) / 100, 0, 1);
     if (alpha > 0) {
-      c.fillStyle = hexToRgba(ab.backgroundColor, alpha);
-      c.fillRect(0, 0, ab.canvasSize.width, ab.canvasSize.height);
+      paintBackground(c, ab, ab.canvasSize.width, ab.canvasSize.height, alpha);
     }
     if (ab.kind === "layout") { drawLayoutPage(c, ab, { scale: s }); return off; }   // the whole page: fill + layers
     for (const layer of ab.layers) {
@@ -3487,6 +4045,7 @@ const Scheduler = (() => {
 function updateWorldTransform() {
   const ab = getActiveArtboard(); if (!ab) return;
   dom.world.style.transform = "translate(" + ab.pan.x + "px," + ab.pan.y + "px) scale(" + ab.zoom + ")";
+  GradientRuler.update();   // the on-canvas gradient axis is screen-anchored (pan/zoom)
 }
 function setZoom(newZoom, centerX, centerY) {
   const ab = getActiveArtboard(); if (!ab) return;
@@ -3693,7 +4252,10 @@ const Guides = (() => {
    ===================================================================== */
 const Gizmo = (() => {
   const root = dom.gizmo;
-  const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+  /* Only the CORNERS render as visible handles. The four EDGES are grabbed
+     along their whole length via the invisible .gz-edge strips. */
+  const HANDLES = ["nw", "ne", "se", "sw"];
+  const EDGES = ["n", "e", "s", "w"];
   /* Handle direction from the frame center, in SCREEN degrees (y axis down).
      Used for the per-handle CSS cursor, rotated together with the layer. */
   const HDIR_ANGLE = { nw: -135, n: -90, ne: -45, e: 0, se: 45, s: 90, sw: 135, w: 180 };
@@ -3704,6 +4266,12 @@ const Gizmo = (() => {
     root._box = document.createElement("div");
     root._box.className = "gz-box";
     root.appendChild(root._box);
+    root._edges = {};
+    EDGES.forEach((name) => {
+      const el = document.createElement("div");
+      el.className = "gz-edge"; el.dataset.h = name;
+      root.appendChild(el); root._edges[name] = el;
+    });
     root._handles = {};
     HANDLES.forEach((name) => {
       const el = document.createElement("div");
@@ -3713,14 +4281,29 @@ const Gizmo = (() => {
     root._built = true;
   }
 
+  /* Rotation-aware 45°-snapped resize cursor for a handle/edge direction */
+  function handleCursorFor(name, rotDeg) {
+    const a = (((HDIR_ANGLE[name] + (rotDeg || 0)) % 180) + 180) % 180;
+    return CURSORS[Math.round(a / 45) % 4];
+  }
+
   /* Model-space frame of the current selection: { x, y, w, h, rot }. A group
-     shows the live AABB of its children (it has no geometry of its own). */
+     shows the live AABB of its children — UNLESS the group carries a
+     remembered ROTATED frame (the user rotated/reshaped the group frame and
+     it must stay exactly as they left it, even after re-selecting). */
   function frameGeometry() {
     const sel = getTransformableLayers();   // same filter as update(): locked layers never frame
     if (!sel.length) return null;
     if (sel.length === 1) {
       const l = sel[0];
       if (isGroupLayer(l)) {
+        // the group's OWN frame (its persistent scale/rotate params) wins;
+        // a legacy group without geometry falls back to the remembered
+        // selection box, then to the plain children AABB
+        const gf = groupFrameOf(l);
+        if (gf) return { x: gf.cx - gf.w / 2, y: gf.cy - gf.h / 2, w: gf.w, h: gf.h, rot: gf.rot };
+        const gb = rememberedGroupFrame(sel);
+        if (gb) return { x: gb.cx - gb.w / 2, y: gb.cy - gb.h / 2, w: gb.w, h: gb.h, rot: gb.rot };
         const b = layerWorldAABB(l);
         return b ? { x: b.left, y: b.top, w: b.right - b.left, h: b.bottom - b.top, rot: 0 } : null;
       }
@@ -3753,30 +4336,40 @@ const Gizmo = (() => {
     root.style.height = (f.h * ab.zoom) + "px";
     root.style.transform = "rotate(" + f.rot + "deg)";
     // Handle cursors follow the frame rotation (nwse/nesw/ns/ew snapped to 45°)
-    for (const name of HANDLES) {
-      const a = (((HDIR_ANGLE[name] + f.rot) % 180) + 180) % 180;
-      root._handles[name].style.cursor = CURSORS[Math.round(a / 45) % 4];
-    }
+    EDGES.forEach((name) => { root._edges[name].style.cursor = handleCursorFor(name, f.rot); });
+    HANDLES.forEach((name) => { root._handles[name].style.cursor = handleCursorFor(name, f.rot); });
   }
 
-  return { update, frameGeometry };
+  return { update, frameGeometry, handleCursorFor, EDGES, HANDLES };
 })();
 
 /* ============================== HIT TESTING ============================== */
 /* Point-in-rotated-rect test across the tiled copies: returns the tile
    offset [dx, dy] of the copy under the point, or null. ALL wrap offsets
-   are tested (not just the ones intersecting the canvas): the point may sit
-   on the part of a layer that pokes out BEYOND the canvas — that part is
-   clickable/movable too. */
+   are tested (not just ±1 canvas — a layer wider than two canvases has
+   copies further out).
+   PATTERN edit mode: the canvas is the whole world — NOTHING is selectable
+   beyond it (no originals, no instances exist there), so a point outside
+   the canvas never hits. A LAYOUT page layer may stick out and stays
+   grabbable where it shows. */
 function hitTestLayer(worldX, worldY, ab, layer) {
+  const W = ab.canvasSize.width, H = ab.canvasSize.height;
+  if (!isLayout(ab) && (worldX < 0 || worldY < 0 || worldX >= W || worldY >= H)) return null;
   const cx = layer.x + layer.width / 2, cy = layer.y + layer.height / 2;
   const r = degToRad(layer.rotation), cos = Math.cos(r), sin = Math.sin(r);
-  const offs = isLayout(ab) ? [[0, 0]] : [[0, 0], [-ab.canvasSize.width, 0], [ab.canvasSize.width, 0], [0, -ab.canvasSize.height], [0, ab.canvasSize.height],
-    [-ab.canvasSize.width, -ab.canvasSize.height], [ab.canvasSize.width, -ab.canvasSize.height], [-ab.canvasSize.width, ab.canvasSize.height], [ab.canvasSize.width, ab.canvasSize.height]];
-  for (const [dx, dy] of offs) {
-    const px = worldX - (cx + dx), py = worldY - (cy + dy);
+  if (isLayout(ab)) {
+    const px = worldX - cx, py = worldY - cy;
     const lx = px * cos + py * sin, ly = -px * sin + py * cos;
-    if (Math.abs(lx) <= layer.width / 2 && Math.abs(ly) <= layer.height / 2) return [dx, dy];
+    return (Math.abs(lx) <= layer.width / 2 && Math.abs(ly) <= layer.height / 2) ? [0, 0] : null;
+  }
+  // kx/ky whose copy can possibly hold the point (±1 slack for the AABB slop)
+  for (let kx = Math.floor((worldX - cx) / W) - 1; kx <= Math.floor((worldX - cx) / W) + 1; kx++) {
+    for (let ky = Math.floor((worldY - cy) / H) - 1; ky <= Math.floor((worldY - cy) / H) + 1; ky++) {
+      const dx = kx * W, dy = ky * H;
+      const px = worldX - (cx + dx), py = worldY - (cy + dy);
+      const lx = px * cos + py * sin, ly = -px * sin + py * cos;
+      if (Math.abs(lx) <= layer.width / 2 && Math.abs(ly) <= layer.height / 2) return [dx, dy];
+    }
   }
   return null;
 }
@@ -3909,24 +4502,90 @@ function folderSelectId(id) {
   return top;
 }
 
-/* Seamless patterns: when a drag ENDS and a layer was left FULLY outside
-   the canvas (per axis), it re-anchors onto its wrapped copy inside the
-   canvas field — tiling is periodic, so the pixels do not change, but the
-   gizmo/anchor now sit on the copy the user can actually see and grab. A
-   layer only PARTIALLY outside keeps its position: its copy on the other
-   side is equally valid, and the user's last placement wins. */
-function reanchorOutsideLayers(ab, ids) {
-  if (!ab || isLayout(ab) || !ids || !ids.length) return false;
+/* Seamless patterns: NOTHING may rest fully outside the canvas — no original,
+   no instance. Whenever a transform gesture ENDS, a layer whose rotated AABB
+   no longer touches the canvas re-anchors onto its most visible wrapped copy
+   (tiling is periodic, so the pixels do not change; what changes is which
+   copy the gizmo/anchor sits on and whether a ghost lingers outside).
+   - the copy with the largest canvas overlap becomes the original;
+   - if SEVERAL copies peek in at once the app cannot know which one the user
+     means: the anchor focus is RELEASED (selection dropped, opts may keep it
+     for non-drag callers) and the next click claims a copy as the original;
+   - a layer still poking into the canvas keeps its placement (last drag wins).
+   Layout pages are exempt: a layer dropped beyond the page stays there.
+   Returns one of: "none", "moved", "defocus", "moved+defocus". */
+function reanchorOutsideLayers(ab, ids, opts = {}) {
+  if (!ab || isLayout(ab) || !ids || !ids.length) return "none";
   const W = ab.canvasSize.width, H = ab.canvasSize.height;
-  let moved = false;
+  const allowDefocus = !opts.keepSelection;
+  let moved = false, defocus = [], shifts = new Map();
   ids.forEach(id => {
     const l = getLayer(id); if (!l) return;
-    let nx = l.x, ny = l.y;
-    if (l.x + l.width <= 0 || l.x >= W) nx = ((l.x % W) + W) % W;
-    if (l.y + l.height <= 0 || l.y >= H) ny = ((l.y % H) + H) % H;
-    if (nx !== l.x || ny !== l.y) { l.x = nx; l.y = ny; moved = true; }
+    // rotated AABB half-extents + center — what the user actually sees
+    const r = degToRad(l.rotation || 0), cos = Math.cos(r), sin = Math.sin(r);
+    const aw = (Math.abs(l.width * cos) + Math.abs(l.height * sin)) / 2;
+    const ah = (Math.abs(l.width * sin) + Math.abs(l.height * cos)) / 2;
+    const cx = l.x + l.width / 2, cy = l.y + l.height / 2;
+    const outX = cx - aw >= W || cx + aw <= 0;          // fully beyond on X
+    const outY = cy - ah >= H || cy + ah <= 0;          // fully beyond on Y
+    if (!outX && !outY) return;                          // still touches the canvas
+    // every canvas-size multiple whose wrapped copy crosses the canvas strip
+    // (k INDICES; the offset is k*W)
+    const visX = outX ? visibleWrapKs(cx, aw, W) : [0];
+    const visY = outY ? visibleWrapKs(cy, ah, H) : [0];
+    // anchor onto the MOST VISIBLE copy (largest AABB ∩ canvas overlap)
+    let best = null, bestArea = -1;
+    for (const kx of visX) {
+      for (const ky of visY) {
+        const ox = kx * W, oy = ky * H;
+        const x0 = Math.max(0, cx + ox - aw), x1 = Math.min(W, cx + ox + aw);
+        const y0 = Math.max(0, cy + oy - ah), y1 = Math.min(H, cy + oy + ah);
+        const area = (x1 - x0) * (y1 - y0);
+        if (area > bestArea) { bestArea = area; best = [kx, ky]; }
+      }
+    }
+    if (!best) { defocus.push(id); return; }            // defensive: nothing visible
+    const dx = best[0] * W, dy = best[1] * H;
+    if (dx || dy) { l.x += dx; l.y += dy; moved = true; shifts.set(id, [dx, dy]); }
+    // several instances at once: no automatic pick of the "right" one —
+    // release the focus, the next click claims whichever copy it hits
+    if (allowDefocus && visX.length * visY.length > 1) defocus.push(id);
   });
-  return moved;
+  if (shifts.size) {
+    // a remembered ROTATED group frame must follow its re-anchored children
+    const gb = state.groupBox;
+    if (gb) {
+      const gbIds = new Set(String(gb.key || "").split(","));
+      const shifted = [...shifts.keys()].filter(id => gbIds.has(id));
+      if (shifted.length) {
+        const first = shifts.get(shifted[0]);
+        const same = shifted.every(id => { const s = shifts.get(id); return s[0] === first[0] && s[1] === first[1]; });
+        if (same && shifted.length === gbIds.size) { gb.cx += first[0]; gb.cy += first[1]; syncGroupBoxToLayer(gb); }
+        else state.groupBox = null;                     // partial/mixed: rebuild from layers
+      }
+    }
+  }
+  if (defocus.length) {
+    // drop the fully-outside layers from the selection; keep any still-in
+    const keep = state.selectedLayerIds.filter(id => !defocus.includes(id) && getLayer(id));
+    state.selectedLayerIds = keep;
+    if (state.lastClickedLayerId && defocus.includes(state.lastClickedLayerId)) state.lastClickedLayerId = null;
+    return moved ? "moved+defocus" : "defocus";
+  }
+  return moved ? "moved" : "none";
+}
+/* All integer k whose wrapped copy, centered at center + k*W with AABB
+   half-extent `half`, crosses the strip (0, W). No ±1-canvas cap: a layer
+   wider than two canvases shows several copies. */
+function visibleWrapKs(center, half, W) {
+  const out = [];
+  const kA = Math.floor((0 - center - half) / W) - 1;
+  const kB = Math.ceil((W - center + half) / W) + 1;
+  for (let k = kA; k <= kB; k++) {
+    const c = center + k * W;
+    if (c + half > 0 && c - half < W) out.push(k);
+  }
+  return out;
 }
 
 /* ============================== SNAP TO GRID / AXES / GUIDES ============================== */
@@ -4024,7 +4683,10 @@ function getTransformableLayers() {
 function getGroupBox() {
   const sel = getTransformableLayers();
   if (sel.length < 2 && !(sel.length === 1 && isGroupLayer(sel[0]))) { state.groupBox = null; return null; }
-  const key = groupKeyOf(sel.map(l => l.id));
+  // A group frame is remembered under the key of its FLATTENED children —
+  // the same key the rotate/resize gestures and Gizmo use. Selecting the
+  // group by clicking any child finds the same remembered box again.
+  const key = groupFrameKeyOf(sel.map(l => l.id));
   const prev = state.groupBox && state.groupBox.key === key ? state.groupBox : null;
   // A ROTATED frame is a remembered box (it must keep its own w/h/rot).
   // A CTRL-SPREAD frame too: the layers don't fill it edge-to-edge (only the
@@ -4033,6 +4695,19 @@ function getGroupBox() {
   // the model every time, so moves, undo, nudge and reset can never leave
   // a stale cached frame behind.
   if (prev && (prev.rot !== 0 || prev.spread)) return prev;
+  // A single GROUP with its own stored frame: the gestures start from the
+  // group's persistent scale/rotate params, not from a fresh AABB.
+  if (sel.length === 1 && isGroupLayer(sel[0])) {
+    const gf = groupFrameOf(sel[0]);
+    if (gf) {
+      const gb = { key, cx: gf.cx, cy: gf.cy, w: gf.w, h: gf.h, rot: gf.rot };
+      state.groupBox = gb;
+      return gb;
+    }
+  }
+  // AABB of the selection as DISPLAYED (a group contributes its whole subtree,
+  // locked children included — the gizmo's plain-AABB path shows them too, and
+  // the rotate/resize anchor must match what the user sees)
   const aabb = getGroupAABB(sel);
   const gb = { key, cx: aabb.x + aabb.width / 2, cy: aabb.y + aabb.height / 2, w: aabb.width, h: aabb.height, rot: 0 };
   state.groupBox = gb;
@@ -4051,8 +4726,10 @@ function startHandleInteraction(e, hName) {
   const sel = getSelectedLayers().filter(l => !effectivelyLocked(ab, l));
   if (!sel.length) return;
   // A single non-group selection transforms that one layer (a pattern layer
-  // included — fully transformable now). A GROUP selection (or a mix)
-  // transforms the flattened set around the common frame.
+  // included — fully transformable now). A GROUP selection — single group OR
+  // a multi-selection/mix — transforms the flattened set around the common
+  // frame, which may itself be ROTATED (a remembered group frame).
+  const singleGroup = sel.length === 1 && isGroupLayer(sel[0]);
   const single = sel.length === 1 && !isGroupLayer(sel[0]);
   const flat = flattenForTransform(state.selectedLayerIds);
   if (!flat.length) return;
@@ -4109,6 +4786,7 @@ function beginMoveInteraction(world, e, extra = {}) {
     type: "move", checkpointed: false, startWorld: world, layerStarts: starts,
     startBox: getGroupAABB(Object.values(starts)),
     gbStart: state.groupBox ? { cx: state.groupBox.cx, cy: state.groupBox.cy } : null,   // rotated-frame move base
+    lastMoveDx: 0, lastMoveDy: 0,   // group-frame ride-along (incremental shift)
     altClonePending: e.altKey, cloned: false,
   }, extra);
 }
@@ -4154,18 +4832,70 @@ function rotateCursorFor(deg) {
   ROT_CURSORS.set(q, url);
   return url;
 }
-const ROTATE_ZONE = 26;               // px around a corner handle
+const ROTATE_ZONE = 26;               // px around a corner handle — outer ring edge
+const ROTATE_RING_IN = 9;             // px — inner ring edge: the handle itself lives inside
 let rotHoverOn = false;
-function updateRotateHover(e) {
-  const ab = getActiveArtboard();
-  if (state.spaceDown || !ab || (ab.previewMode && !state.previewEditable)) { clearRotateCursor(); return; }
+/* The rotate zone is a RING just OUTSIDE a corner handle: close enough to
+   grab (<= ROTATE_ZONE) but NOT on the handle itself (> ROTATE_RING_IN) and
+   NOT inside the frame (the trigger must stay inert there). */
+function rotateZoneAt(e) {
+  if (state.spaceDown) return null;
+  const ab = getActiveArtboard(); if (!ab) return null;
+  if (ab.previewMode && !state.previewEditable) return null;
   const rect = dom.artboardArea.getBoundingClientRect();
   const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const f = Gizmo.frameGeometry();
+  if (!f) return null;
+  // inside the frame (rotated rect, a little slack for the border) -> nothing
+  const rad = degToRad(f.rot), cos = Math.cos(rad), sin = Math.sin(rad);
+  const fcx = f.x + f.w / 2, fcy = f.y + f.h / 2;
+  const px = (mx - (ab.pan.x + fcx * ab.zoom)) / ab.zoom, py = (my - (ab.pan.y + fcy * ab.zoom)) / ab.zoom;
+  const lx = px * cos + py * sin, ly = -px * sin + py * cos;
+  if (Math.abs(lx) <= f.w / 2 + 2 / ab.zoom && Math.abs(ly) <= f.h / 2 + 2 / ab.zoom) return null;
+  // near a corner, but outside the handle's own square
   let best = null, bestD = ROTATE_ZONE;
   for (const c of gizmoCornersScreen() || []) {
     const d = Math.hypot(c.sx - mx, c.sy - my);
-    if (d < bestD) { bestD = d; best = c; }
+    if (d < bestD && d > ROTATE_RING_IN) { bestD = d; best = c; }
   }
+  return best;
+}
+/* Whole-edge hover: the border band (±7px around the frame border, in world
+   units the strip's ±6 screen px plus grace) shows the resize cursor even
+   where no strip element sits under the pointer. Near a corner the corner
+   handle's own element cursor simply wins — no special casing needed. */
+function edgeZoneAt(e) {
+  if (state.spaceDown) return null;
+  const ab = getActiveArtboard(); if (!ab) return null;
+  if (ab.previewMode && !state.previewEditable) return null;
+  const f = Gizmo.frameGeometry(); if (!f) return null;
+  const rect = dom.artboardArea.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const rad = degToRad(f.rot), cos = Math.cos(rad), sin = Math.sin(rad);
+  const fcx = f.x + f.w / 2, fcy = f.y + f.h / 2;
+  const px = (mx - (ab.pan.x + fcx * ab.zoom)) / ab.zoom, py = (my - (ab.pan.y + fcy * ab.zoom)) / ab.zoom;
+  const lx = px * cos + py * sin, ly = -px * sin + py * cos;
+  const band = 7 / ab.zoom;
+  const ox = Math.abs(lx) - f.w / 2, oy = Math.abs(ly) - f.h / 2;
+  // near ONE border is enough: a point beside the middle of the e edge is
+  // half a frame away from the n/s borders — requiring both bands would
+  // leave the middle of every edge dead
+  const inXband = Math.abs(ox) <= band && Math.abs(ly) <= f.h / 2 + band;   // beside the e/w border
+  const inYband = Math.abs(oy) <= band && Math.abs(lx) <= f.w / 2 + band;   // beside the n/s border
+  if (!inXband && !inYband) return null;
+  // a corner-adjacent point belongs to the NEARER border
+  if (inXband && (!inYband || Math.abs(ox) <= Math.abs(oy))) return lx > 0 ? "e" : "w";
+  return ly > 0 ? "s" : "n";
+}
+function updateRotateHover(e) {
+  if (state.spaceDown) { clearRotateCursor(); return; }
+  const ez = edgeZoneAt(e);
+  if (ez) {
+    const f = Gizmo.frameGeometry();
+    dom.artboardArea.style.cursor = Gizmo.handleCursorFor(ez, f ? f.rot : 0);
+    rotHoverOn = true; return;
+  }
+  const best = rotateZoneAt(e);
   if (best) { dom.artboardArea.style.cursor = rotateCursorFor(best.outDeg); rotHoverOn = true; }
   else clearRotateCursor();
 }
@@ -4175,20 +4905,15 @@ function clearRotateCursor() {
 }
 /* Is the event inside the rotate zone of a frame corner? */
 function inRotateZone(e) {
-  if (state.spaceDown) return false;
-  const ab = getActiveArtboard(); if (!ab) return false;
-  if (ab.previewMode && !state.previewEditable) return false;
-  const rect = dom.artboardArea.getBoundingClientRect();
-  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-  for (const c of gizmoCornersScreen() || []) {
-    if (Math.hypot(c.sx - mx, c.sy - my) < ROTATE_ZONE) return true;
-  }
-  return false;
+  return !!rotateZoneAt(e);
 }
 
 function onPointerDown(e) {
   if (e.button === 2) return;
   const ab = getActiveArtboard(); if (!ab) return;
+  // The on-canvas GRADIENT RULER dots are part of the open gradient editor:
+  // dragging them must not close the popover or start a layer interaction
+  if (e.target.closest && e.target.closest("#gradient-ruler")) return;
   closeAllPopovers();
   if (e.target.closest("#zoom-controls")) return;   // let zoom buttons work
   // Dragging OUT of a ruler creates a new guide (Photoshop-style).
@@ -4198,6 +4923,10 @@ function onPointerDown(e) {
   }
   const handleEl = e.target.closest(".gz-handle");
   if (handleEl && handleEl.dataset.h) { startHandleInteraction(e, handleEl.dataset.h); return; }
+  // whole-edge grab: the invisible strip along each border (corner squares
+  // sit ON TOP of the strips, so corners keep priority)
+  const edgeEl = e.target.closest(".gz-edge");
+  if (edgeEl && edgeEl.dataset.h) { startHandleInteraction(e, edgeEl.dataset.h); return; }
   // Clicking an existing guide selects it for dragging (Del removes it).
   const gEl = e.target.closest(".guide");
   if (gEl && gEl.dataset.id && !state.spaceDown && !ab.previewMode) { startGuideMove(gEl.dataset.id, e); return; }
@@ -4221,13 +4950,31 @@ function onPointerDown(e) {
       Gizmo.update();                       // frame appears on the clicked copy immediately
     }
     if (e.shiftKey) selectLayer(hit.id, { range: true });
-    else if (e.ctrlKey || e.metaKey) selectLayer(hit.id, { additive: true });
-    else {
-      // plain click: a layer inside a folder drags its WHOLE outermost folder
-      // (Ctrl = the layer alone). If the folder is already selected the
-      // selection is kept as is — dragging moves everything selected.
-      const gid = state.particleMode ? hit.id : folderSelectId(hit.id);
-      if (!state.selectedLayerIds.includes(gid)) selectLayer(gid);
+    else if (e.ctrlKey || e.metaKey) {
+      // Ctrl+click: INSIDE a group it isolates the layer ALONE (the standard
+      // "one layer out of the group" probe); on a top-level layer it keeps
+      // the classic additive toggle into/out of the multi-selection.
+      if (!state.particleMode && folderSelectId(hit.id) !== hit.id) selectLayer(hit.id);
+      else selectLayer(hit.id, { additive: true });
+    } else {
+      // plain click: a layer inside a folder drags its WHOLE outermost folder.
+      // DOUBLE click on a grouped layer isolates it too (Figma-style enter).
+      const now = performance.now();
+      const isDbl = state._lastCanvasClick && state._lastCanvasClick.id === hit.id
+        && (now - state._lastCanvasClick.t) < 350
+        && Math.hypot(world.x - state._lastCanvasClick.x, world.y - state._lastCanvasClick.y) < 6;
+      state._lastCanvasClick = { id: hit.id, t: now, x: world.x, y: world.y };
+      if (isDbl && !state.particleMode && folderSelectId(hit.id) !== hit.id) {
+        selectLayer(hit.id);
+      } else if (state.selectedLayerIds.includes(hit.id)) {
+        // clicking an ALREADY-SELECTED layer never kicks the focus up to its
+        // folder: an isolated child stays isolated and simply re-grabs the drag
+      } else {
+        // If the folder is already selected the selection is kept as is —
+        // dragging moves everything selected.
+        const gid = state.particleMode ? hit.id : folderSelectId(hit.id);
+        if (!state.selectedLayerIds.includes(gid)) selectLayer(gid);
+      }
     }
     beginMoveInteraction(world, e);
   } else if (isLayout(ab)) {
@@ -4373,9 +5120,22 @@ function onPointerMove(e) {
     case "marquee": {
       it.currentWorld = getMouseWorld(e);
       updateMarquee();
-      const rx = Math.min(it.startWorld.x, it.currentWorld.x), ry = Math.min(it.startWorld.y, it.currentWorld.y);
-      const rw = Math.abs(it.currentWorld.x - it.startWorld.x), rh = Math.abs(it.currentWorld.y - it.startWorld.y);
+      let rx = Math.min(it.startWorld.x, it.currentWorld.x), ry = Math.min(it.startWorld.y, it.currentWorld.y);
+      let rw = Math.abs(it.currentWorld.x - it.startWorld.x), rh = Math.abs(it.currentWorld.y - it.startWorld.y);
       if (rw < 2 && rh < 2) return;
+      // PATTERN edit mode: selection lives INSIDE the canvas — a marquee (or
+      // the part of one) beyond it captures nothing, exactly like a click
+      if (!isLayout(ab)) {
+        const x0 = Math.max(0, rx), y0 = Math.max(0, ry);
+        const x1 = Math.min(ab.canvasSize.width, rx + rw), y1 = Math.min(ab.canvasSize.height, ry + rh);
+        rx = x0; ry = y0; rw = x1 - x0; rh = y1 - y0;
+        if (rw <= 0 || rh <= 0) {
+          state.selectedLayerIds = it.additive ? [...it.baseSelection] : [];
+          state.lastClickedLayerId = state.selectedLayerIds[state.selectedLayerIds.length - 1] || null;
+          Gizmo.update(); renderLayersPanel(); updateStatus();
+          return;
+        }
+      }
       const hitIds = [];
       for (const l of ab.layers) {
         if (l.type === "group") continue;                      // folders hold no pixels
@@ -4415,7 +5175,9 @@ function onPointerMove(e) {
           const arr = block.map(x => map.get(x.id));
           arr.forEach(c => {
             if (c.parentId && map.has(c.parentId)) c.parentId = map.get(c.parentId).id;
-            c.x += 16; c.y += 16; c.locked = false;
+            c.locked = false;   // NO +16 offset: the clone must sit exactly on
+                                // the original (the drag delta then moves it) —
+                                // an offset made the drag JUMP down-right
           });
           ab.layers.splice(end, 0, ...arr);
           cloneIds.push(...arr.map(c => c.id));
@@ -4440,15 +5202,29 @@ function onPointerMove(e) {
         const start = it.layerStarts[id], l = getLayer(id);
         if (start && l) { l.x = start.x + dx; l.y = start.y + dy; }
       });
-      // A ROTATED group frame is a remembered box: move it by the FULL drag
+      // A group's OWN frame (its persistent scale/rotate params) rides the
+      // drag exactly like its children — incremental, so Alt-clones and snap
+      // re-paths work. Covers nested groups (a selected parent moves the
+      // child group's frame too) and pattern mode alike.
+      const ddx = dx - (it.lastMoveDx || 0), ddy = dy - (it.lastMoveDy || 0);
+      if (ddx || ddy) {
+        const selSet = new Set(getTransformableLayers().map(l => l.id));
+        ab.layers.forEach(l => {
+          if (!isGroupLayer(l) || !(l.width > 0)) return;
+          if (selSet.has(l.id) || ancestorIds(ab, l).some(a => selSet.has(a))) { l.x += ddx; l.y += ddy; }
+        });
+      }
+      it.lastMoveDx = dx; it.lastMoveDy = dy;
+      // A ROTATED remembered multi-selection frame is moved by the FULL drag
       // delta, ABSOLUTE from the drag start. Same for a CTRL-SPREAD frame
       // (rot === 0 but remembered: the layers don't fill it edge-to-edge, so
       // an AABB rebuild would snap it onto the layers). A plain rot === 0
       // frame needs no help — getGroupBox rebuilds it from the layers.
       const gb = state.groupBox;
-      if (gb && (gb.rot !== 0 || gb.spread) && it.gbStart && gb.key === groupKeyOf(getTransformableLayers().map(l => l.id))) {
+      if (gb && (gb.rot !== 0 || gb.spread) && it.gbStart && gb.key === groupFrameKeyOf(getTransformableLayers().map(l => l.id))) {
         gb.cx = it.gbStart.cx + dx;
         gb.cy = it.gbStart.cy + dy;
+        syncGroupBoxToLayer(gb);
       }
       Scheduler.mark({ canvas: true });
       return;
@@ -4495,9 +5271,12 @@ function resizeLayer(layer, handle, mouseWorld, proportional, start, e) {
     else if (handle.includes("w")) { const t = -2 * lcx; signX = t >= 0 ? 1 : -1; newW = Math.max(1, Math.abs(t)); }
     if (handle.includes("s")) { const t = 2 * lcy;  signY = t >= 0 ? 1 : -1; newH = Math.max(1, Math.abs(t)); }
     else if (handle.includes("n")) { const t = -2 * lcy; signY = t >= 0 ? 1 : -1; newH = Math.max(1, Math.abs(t)); }
-    if (proportional && handle.length === 2) {
-      const ratio = w0 / h0;
-      if (newW / newH > ratio) newW = newH * ratio; else newH = newW / ratio;
+    // Shift = proportional on ANY handle (edge too): the untouched axis takes
+    // the SAME scale factor as the dragged one (Alt keeps the center fixed).
+    if (proportional) {
+      const s = handle.length === 2 ? Math.max(newW / w0, newH / h0)
+        : handle.includes("n") || handle.includes("s") ? newH / h0 : newW / w0;
+      newW = Math.max(1, w0 * s); newH = Math.max(1, h0 * s);
     }
     showSnapGuides([]);   // Alt = no snapping (and no fixed edge to snap to)
     layer.x = cx0 - newW / 2; layer.y = cy0 - newH / 2;
@@ -4546,9 +5325,14 @@ function resizeLayer(layer, handle, mouseWorld, proportional, start, e) {
   if (handle.includes("e") || handle.includes("w")) { signX = newW >= 0 ? 1 : -1; newW = Math.max(1, Math.abs(newW)); }
   if (handle.includes("n") || handle.includes("s")) { signY = newH >= 0 ? 1 : -1; newH = Math.max(1, Math.abs(newH)); }
   const isCorner = handle.length === 2;
-  if (proportional && isCorner) {
-    const ratio = w0 / h0;
-    if (newW / newH > ratio) newW = newH * ratio; else newH = newW / ratio;
+  // Shift = proportional on ANY handle (edge too): the untouched axis scales
+  // by the dragged axis' factor, around the fixed edge's perpendicular axis
+  // (an edge drag: the anchor edge stays put, the frame grows both ways
+  // across it) — same overall rule as the Alt branch above.
+  if (proportional) {
+    const s = isCorner ? Math.max(newW / w0, newH / h0)
+      : handle.includes("n") || handle.includes("s") ? newH / h0 : newW / w0;
+    newW = Math.max(1, w0 * s); newH = Math.max(1, h0 * s);
   }
   // the fixed edge's position inside the NEW layer box — SIGNED, so when the
   // drag mirrors past it the anchor switches to the opposite side of the box
@@ -4591,10 +5375,18 @@ function groupRotate(e, it) {
     l.y = it.groupCenter.y + ny - l.height / 2;
     l.rotation = normalizeAngle(it.startRotations[i] + deltaDeg);
   });
-  // the frame itself rotates around its center — and REMEMBERS the rotation
+  // the frame itself rotates around its center — and REMEMBERS the rotation.
+  // The box is keyed by the flattened children (same key getGroupBox uses),
+  // so re-selecting the group — by clicking ANY child — still finds it, and
+  // the box is ALSO the group layer's own rotation/scale params (written back).
   it.groupRotation = it.startGroupRot + deltaDeg;
-  const gb = state.groupBox;
-  if (gb && gb.key === groupKeyOf(it.layerIds)) gb.rot = it.groupRotation;
+  let gb = state.groupBox;
+  if (!gb || gb.key !== groupKeyOf(it.layerIds)) {
+    gb = { key: groupKeyOf(it.layerIds), cx: it.groupCenter.x, cy: it.groupCenter.y, w: it.groupBox.w, h: it.groupBox.h, rot: it.groupRotation };
+    state.groupBox = gb;
+  }
+  gb.rot = it.groupRotation;
+  syncGroupBoxToLayer(gb);
   Scheduler.mark({ canvas: true });
 }
 
@@ -4631,10 +5423,16 @@ function groupResize(e, it) {
     if (hy !== 0) { const t = hy === 1 ? ly : -ly; signY = t >= 0 ? 1 : -1; newH = Math.max(1, Math.abs(t)); }
   }
   const isCorner = it.handle.length === 2;
-  // Shift on a corner handle = proportional; plain drag = free (per-axis) resize
-  if (e.shiftKey && isCorner) {
-    const s = Math.max(newW / gs.w, newH / gs.h);
-    newW = gs.w * s; newH = gs.h * s;
+  // Shift = PROPORTIONAL on ANY handle: a corner ratio-fits both mouse-driven
+  // axes; an EDGE scales the perpendicular axis by the SAME factor (around the
+  // frame's perpendicular center line — the grabbed edge stays the anchor).
+  // Plain drag stays free (per-axis).
+  if (e.shiftKey) {
+    if (isCorner) {
+      const s = Math.max(newW / gs.w, newH / gs.h);
+      newW = gs.w * s; newH = gs.h * s;
+    } else if (hx !== 0 && hy === 0) newH = gs.h * (newW / gs.w);
+    else if (hy !== 0 && hx === 0) newW = gs.w * (newH / gs.h);
   }
   if (snapActive(e)) {           // MAGNET snap to the tile grid (same feel as the
     const step = snapStep();     // single-layer resize): pull newW/newH to a multiple
@@ -4663,15 +5461,21 @@ function groupResize(e, it) {
   const fDeg = gs.rot || 0;
   // CTRL = SPREAD the layout: the LAYERS keep their size, flip and rotation —
   // only the GAPS between them change, and the frame STAYS ON THE EXTREME
-  // layers: every gap scales by the SAME factor k = (newSize - sumWidths) /
-  // oldGaps, and layers are packed from one frame edge out. So the outermost
-  // layers keep hugging the frame edges no matter how far the frame is
-  // stretched (plain center-scaling made them drift off the edges). Corner
-  // handles lay out each axis independently; Ctrl+Shift keeps the proportions
-  // (the plain shiftKey check above covers it); Alt spreads from the center.
-  // Mirroring past the edge mirrors the LAYOUT order only, not layer content.
-  // Only the axes the handle moves (hx/hy) are re-laid out; the other axis
-  // keeps its old spacing (newSize == oldSize there).
+  // layers: every gap scales by the SAME SIGNED factor k = (newSize -
+  // sumWidths) / oldGaps, and the chain is packed from the frame's ANCHOR
+  // edge (the one opposite the grabbed handle) outwards. So the outermost
+  // layer keeps hugging the anchor edge no matter how far the frame is
+  // stretched (plain center-scaling made the layers drift off the edges).
+  // A frame pulled tighter than the layers' total size makes k NEGATIVE:
+  // the gaps invert and the layers FLOW ONTO each other (overlap) — they
+  // never stop at a mere touch. Dragging past the anchor MIRRORS the frame:
+  // the chain keeps clinging to the SAME anchor edge, now from the other
+  // side — no teleport, no order swap; on release the frame is re-fit onto
+  // the layers' union. Corner handles lay out each axis independently;
+  // Ctrl+Shift keeps the proportions (the plain shiftKey check above covers
+  // it); Alt spreads from the center. Only the axes the handle moves (hx/hy)
+  // are re-laid out; the other axis keeps its old spacing (newSize ==
+  // oldSize there).
   const spread = e.ctrlKey || e.metaKey;
   if (spread) {
     // half-size of a layer PROJECTED onto the frame's local axes (handles
@@ -4687,8 +5491,13 @@ function groupResize(e, it) {
       const ox = scx - gs.cx, oy = scy - gs.cy;
       return { lox: ox * cos + oy * sin, loy: -ox * sin + oy * cos };
     };
-    // one axis of the layout: from old local centers to the packed spread
-    const relayout = (axis, active, size, sign) => {
+    // one axis of the layout: from old local centers to the packed spread.
+    // `dir` is the handle's sign on this axis (+1 e/s, -1 w/n): the chain
+    // packs from the frame's ANCHOR edge — the side the handle does NOT move
+    // (dir=+1 -> local -size/2, dir=-1 -> local +size/2). Packing from the
+    // MOVING edge and MIRRORING the chain on a flipped drag made every layer
+    // teleport across the frame the moment the drag passed the anchor.
+    const relayout = (axis, active, size, dir) => {
       const arr = it.layerStarts.map(ls => {
         const l = getLayer(ls.id); if (!l) return null;
         const lo = localOf(ls);
@@ -4699,18 +5508,40 @@ function groupResize(e, it) {
       const sumW = arr.reduce((acc, t) => acc + t.hw * 2, 0);
       const last = arr[arr.length - 1], first = arr[0];
       const gaps0 = (last.lo + last.hw) - (first.lo - first.hw) - sumW;
-      const k = gaps0 > 1e-6 ? Math.max(0, (size - sumW) / gaps0) : 1;
-      let cursor = -size / 2;                      // pack from one frame edge
-      arr.forEach((t, i) => {
-        if (i > 0) cursor += ((t.lo - t.hw) - (arr[i - 1].lo + arr[i - 1].hw)) * k;
-        t.loNew = cursor + t.hw;
-        cursor += t.hw * 2;
-      });
-      if (sign < 0) arr.forEach(t => { t.loNew = -t.loNew; });   // mirrored drag
+      // SIGNED gap factor — NO clamp: a frame pulled tighter than the layers'
+      // total size makes k NEGATIVE, the gaps invert and the layers FLOW ONTO
+      // each other (overlap) — they never stop at a mere touch. When the
+      // layers already touch or overlap (gaps0 <= 0 — e.g. right after a
+      // release re-fit), k would divide by ~0: re-distribute the space EVENLY
+      // instead — signed the same way, so squash/overlap keeps working there.
+      let k = 1, evenGap = null;
+      if (gaps0 > 1e-6) k = (size - sumW) / gaps0;
+      else evenGap = (size - sumW) / (arr.length - 1);
+      // pack from the ANCHOR edge outwards, in the anchor's direction. A
+      // MIRRORED drag (mouse past the anchor) keeps the very same packing:
+      // the chain collapses onto the anchor as size -> 0 and re-emerges on
+      // the other side CONTINUOUSLY — no teleport, no order swap. On release
+      // the frame is re-fit onto the layers' union, so everyone ends up
+      // inside the frame again.
+      let cursor = dir === 1 ? -size / 2 : size / 2;
+      if (dir === 1) {                             // anchor west/north: pack left -> right
+        arr.forEach((t, i) => {
+          if (i > 0) cursor += evenGap !== null ? evenGap : ((t.lo - t.hw) - (arr[i - 1].lo + arr[i - 1].hw)) * k;
+          t.loNew = cursor + t.hw;
+          cursor += t.hw * 2;
+        });
+      } else {                                     // anchor east/south: pack right -> left
+        for (let i = arr.length - 1; i >= 0; i--) {
+          const t = arr[i], R = arr[i + 1];
+          if (R) cursor -= evenGap !== null ? evenGap : ((R.lo - R.hw) - (t.lo + t.hw)) * k;
+          cursor -= t.hw * 2;
+          t.loNew = cursor + t.hw;
+        }
+      }
       return arr;
     };
-    const xArr = relayout("x", hx !== 0, newW, signX);
-    const yArr = relayout("y", hy !== 0, newH, signY);
+    const xArr = relayout("x", hx !== 0, newW, hx);
+    const yArr = relayout("y", hy !== 0, newH, hy);
     it.layerStarts.forEach(ls => {
       const l = getLayer(ls.id); if (!l) return;
       const xT = xArr.find(t => t.ls === ls), yT = yArr.find(t => t.ls === ls);
@@ -4726,7 +5557,7 @@ function groupResize(e, it) {
       l.rotation = ls.rotation || 0;
     });
     const gb = state.groupBox;
-    if (gb && gb.key === gs.key) { gb.cx = newCx; gb.cy = newCy; gb.w = newW; gb.h = newH; gb.spread = true; }
+    if (gb && gb.key === gs.key) { gb.cx = newCx; gb.cy = newCy; gb.w = newW; gb.h = newH; gb.spread = true; syncGroupBoxToLayer(gb); }
     Scheduler.mark({ canvas: true });
     return;
   }
@@ -4751,7 +5582,7 @@ function groupResize(e, it) {
     l.flipH = fh; l.flipV = fv; l.rotation = normalizeAngle(rr);
   });
   const gb = state.groupBox;
-  if (gb && gb.key === gs.key) { gb.cx = newCx; gb.cy = newCy; gb.w = newW; gb.h = newH; gb.spread = spread; }
+  if (gb && gb.key === gs.key) { gb.cx = newCx; gb.cy = newCy; gb.w = newW; gb.h = newH; gb.spread = spread; syncGroupBoxToLayer(gb); }
   Scheduler.mark({ canvas: true });
 }
 
@@ -4759,10 +5590,31 @@ function onPointerUp() {
   const it = state.interaction;
   const ab = getActiveArtboard();
   state.interaction = null;
-  // seamless patterns: a layer dragged FULLY outside the canvas re-anchors
-  // onto its wrapped copy inside the canvas field (visual no-op, anchor fix)
-  if (it && it.type === "move" && it.checkpointed && it.layerStarts && !isLayout(ab)) {
-    if (reanchorOutsideLayers(ab, Object.keys(it.layerStarts))) Scheduler.mark({ canvas: true });
+  // CTRL-SPREAD resize: layers keep their size while the frame (and the gaps)
+  // shrink — on release the frame may be SMALLER than its content. Re-fit the
+  // frame onto the layers' union extent (in the frame's own rotated axes) so
+  // nothing sticks out, and store the result as the group's own params.
+  if (it && it.type === "resize" && it.isGroup && state.groupBox && state.groupBox.spread) {
+    refitGroupBoxToLayers((it.layerStarts || []).map(ls => ls.id));
+    Scheduler.mark({ canvas: true });
+  }
+  // seamless patterns: NOTHING rests fully outside the canvas. When a
+  // transform drag ends, a layer that no longer touches the canvas re-anchors
+  // onto its most visible wrapped copy (pixels identical — tiling is
+  // periodic); if several copies peek in at once, the anchor focus is
+  // released and the next click claims one. Layout pages keep layers where
+  // they are dropped. Any transform drag that moved a GROUPED layer directly
+  // (isolated child, mixed selection) also re-draws the owning groups' frames.
+  if (it && (it.type === "move" || it.type === "resize" || it.type === "rotate")) {
+    const ids = it.type === "move" ? Object.keys(it.layerStarts || {})
+      : it.type === "rotate" ? (it.layerIds || (it.layerId ? [it.layerId] : []))
+      : (it.isGroup ? (it.layerStarts || []).map(ls => ls.id) : (it.layerId ? [it.layerId] : []));
+    refitGroupsAround(ids);
+    if (it.checkpointed && ab && !isLayout(ab)) {
+      const res = reanchorOutsideLayers(ab, ids);
+      if (res === "moved" || res === "moved+defocus") { refitGroupsAround(ids); Scheduler.mark({ canvas: true }); }
+      if (res === "defocus" || res === "moved+defocus") renderAfterSelectionChange();
+    }
   }
   dom.artboardArea.classList.remove("active");
   dom.marquee.style.display = "none";
@@ -5038,6 +5890,13 @@ function renderLayersPanel() {
   dom.layerCount.textContent = ab.layers.length;
   const selSet = new Set(state.selectedLayerIds);
   const isMulti = selSet.size > 1;
+  // subtree ids of every SELECTED folder (group / pattern layer): their rows
+  // get the softer "inside a selected group" tint, WITHOUT the border — the
+  // folder row itself is the only one that looks fully selected
+  const inSelGroup = new Set();
+  selSet.forEach(id => {
+    if (isFolder(getLayer(id))) descendantsOf(ab, id).forEach(d => inSelGroup.add(d.id));
+  });
   const kids = new Map();      // folder id -> children (array order)
   const roots = [];
   ab.layers.forEach(l => {
@@ -5052,7 +5911,11 @@ function renderLayersPanel() {
     const asset = folder ? null : AssetManager.get(layer.assetId);
     const item = document.createElement("div");
     const selected = selSet.has(layer.id);
+    // selected directly = full style; otherwise, inside a SELECTED folder =
+    // the softer tint, no border (a directly selected row always wins)
+    const inGroup = !selected && inSelGroup.has(layer.id);
     item.className = "layer-item" + (selected ? " selected" : "") + (selected && isMulti ? " multi" : "")
+      + (inGroup ? " in-selected-group" : "")
       + (layer.visible ? "" : " not-visible") + (layer.locked ? " is-locked" : "")
       + (isPat ? " pattern-layer" : "") + (isGrp ? " group-layer" : "") + (depth > 0 ? " child-layer" : "")
       + (folder ? " folder" : "");
@@ -5303,11 +6166,18 @@ function updateToolbar() {
     if (document.activeElement !== dom.inputBgAlpha) {
       dom.inputBgAlpha.value = typeof ab.bgAlpha === "number" ? Math.round(ab.bgAlpha) : 100;
     }
+    // ONE swatch on EVERY artboard: solid color OR live gradient preview
+    // (pattern tiles bake the background into their seamless tile).
+    const isGrad = ab.bgType === "gradient" && !!normalizeBgGradient(ab.bgGradient);
+    dom.btnBgGradient.classList.remove("hidden");
+    dom.bgPick.parentElement.classList.add("hidden");   // the swatch replaces the old color input everywhere
+    dom.btnBgGradient.style.background = isGrad
+      ? bgGradientCss(ab.bgGradient)
+      : (ab.backgroundColor || "#ffffff");
+    if (isGrad) GradientUI.render();   // an open editor follows external changes
+    GradientRuler.update();            // the on-canvas ruler follows selection/edits too
   }
-  const singleGroup = hasSingle && isGroupLayer(sel[0]);   // a group has no size fields of its own
-  dom.layerProps.classList.toggle("hidden", !hasSingle);   // X/Y shown for layers AND groups; W/H only for layers
-  Array.from(dom.layerProps.querySelectorAll(".sz-field[data-prefix='W'], .sz-field[data-prefix='H'], #btn-lock"))
-    .forEach(el => el.classList.toggle("hidden", singleGroup));
+  dom.layerProps.classList.toggle("hidden", !hasSingle);   // X/Y/W/H/angle shown for layers AND groups
   // Figma-style alignment toolbar — visible for a multi-selection (2+ layers)
   dom.alignProps.classList.toggle("hidden", sel.length < 2);
   dom.guideProps.classList.toggle("hidden", !guideSel);
@@ -5362,11 +6232,10 @@ function updateToolbar() {
   dom.btnAddLayer.title = isLay ? "Add — image file, pattern or group" : "Add — image file or group";
   if (hasSingle) {
     const l = sel[0];
-    if (!singleGroup) {
-      if (document.activeElement !== dom.inputWidth)    dom.inputWidth.value    = Math.round(l.width);
-      if (document.activeElement !== dom.inputHeight)   dom.inputHeight.value   = Math.round(l.height);
-    }
-    // X/Y work for a plain layer AND for a group (the group's AABB top-left)
+    // W/H = the selection's (or the group's own) scale params — shown for both
+    if (document.activeElement !== dom.inputWidth)    dom.inputWidth.value    = Math.round(l.width);
+    if (document.activeElement !== dom.inputHeight)   dom.inputHeight.value   = Math.round(l.height);
+    // X/Y work for a plain layer AND for a group (the group's frame top-left)
     if (document.activeElement !== dom.inputPosX) dom.inputPosX.value = Math.round(posFieldValue("x") || 0);
     if (document.activeElement !== dom.inputPosY) dom.inputPosY.value = Math.round(posFieldValue("y") || 0);
     if (document.activeElement !== dom.inputRotation) dom.inputRotation.value = Math.round(l.rotation);
@@ -5458,6 +6327,13 @@ function applyViewUI() {
     if (document.activeElement !== dom.inputBgAlpha) {
       dom.inputBgAlpha.value = typeof ab.bgAlpha === "number" ? Math.round(ab.bgAlpha) : 100;
     }
+    // the View popover keeps the swatch in step with the active page
+    const isGrad = ab.bgType === "gradient" && !!normalizeBgGradient(ab.bgGradient);
+    dom.btnBgGradient.classList.remove("hidden");
+    dom.bgPick.parentElement.classList.add("hidden");
+    dom.btnBgGradient.style.background = isGrad
+      ? bgGradientCss(ab.bgGradient)
+      : (ab.backgroundColor || "#ffffff");
   }
   // grid section
   $("gp-row-grid").classList.toggle("on", g.visible);
@@ -5699,13 +6575,80 @@ function evalNumericField(raw, base) {
   const v = parseExpr();
   return i === toks.length && isFinite(v) ? v : null;
 }
+/* Group field-edit helpers: the group's own scale/rotate params applied like
+   the frame gestures — children scale/rotate WITH the frame, the frame stores
+   the result. Scaling is about the frame center; rotation about it too.
+   Children are written through updateLayer so the canvas re-renders AND the
+   owning-group refits still fire; the group's own params are assigned after,
+   directly — they ARE the frame (writing them through updateLayer would make
+   refitGroupsAround try to re-fit this group around itself). */
+function scaleGroupFrame(g, newW, newH) {
+  const gf = groupFrameOf(g); if (!gf) return;
+  const ab = getActiveArtboard(); if (!ab) return;
+  const sx = Math.max(0.01, newW) / gf.w, sy = Math.max(0.01, newH) / gf.h;
+  const rot = degToRad(gf.rot), cos = Math.cos(rot), sin = Math.sin(rot);
+  descendantsOf(ab, g.id).forEach(c => {
+    const cx = c.x + c.width / 2, cy = c.y + c.height / 2;
+    const ox = cx - gf.cx, oy = cy - gf.cy;
+    const lox = ox * cos + oy * sin, loy = -ox * sin + oy * cos;
+    const ncx = gf.cx + (lox * sx) * cos - (loy * sy) * sin;
+    const ncy = gf.cy + (lox * sx) * sin + (loy * sy) * cos;
+    updateLayer(c.id, {
+      width: Math.max(1, c.width * sx), height: Math.max(1, c.height * sy),
+      x: ncx - Math.max(1, c.width * sx) / 2, y: ncy - Math.max(1, c.height * sy) / 2,
+    });
+  });
+  g.width = Math.max(1, newW); g.height = Math.max(1, newH);
+  // the frame scales ABOUT ITS CENTER — the center stays put and the stored
+  // top-left follows the new size (leaving g.x/g.y alone SHIFTED the frame's
+  // center right/down, and every later rotate pivoted off-place)
+  g.x = gf.cx - g.width / 2; g.y = gf.cy - g.height / 2;
+  // the gesture-cached box (rotated/spread frames) is stale now — drop it so
+  // the next gesture rebuilds from the group's own params
+  if (state.groupBox && state.groupBox.key === groupFrameKeyOf([g.id])) state.groupBox = null;
+  Scheduler.mark({ canvas: true });
+}
+function rotateGroupFrame(g, newDeg) {
+  const gf = groupFrameOf(g); if (!gf) { g.rotation = normalizeAngle(newDeg || 0); return; }
+  const ab = getActiveArtboard(); if (!ab) return;
+  const delta = normalizeAngle(newDeg || 0) - (g.rotation || 0);
+  if (!delta) { g.rotation = normalizeAngle(newDeg || 0); return; }
+  const rad = degToRad(delta), cos = Math.cos(rad), sin = Math.sin(rad);
+  descendantsOf(ab, g.id).forEach(c => {
+    const cx = c.x + c.width / 2, cy = c.y + c.height / 2;
+    const ox = cx - gf.cx, oy = cy - gf.cy;
+    updateLayer(c.id, {
+      x: gf.cx + ox * cos - oy * sin - c.width / 2,
+      y: gf.cy + ox * sin + oy * cos - c.height / 2,
+      rotation: normalizeAngle((c.rotation || 0) + delta),
+    });
+  });
+  // rotating about the frame's own center keeps cx/cy/w/h — only the angle
+  // changes; the cached gesture box goes stale the same way as after scaling
+  g.rotation = normalizeAngle(newDeg || 0);
+  if (state.groupBox && state.groupBox.key === groupFrameKeyOf([g.id])) state.groupBox = null;
+  Scheduler.mark({ canvas: true });
+}
 /* Layer W/H input commit — ONE function for both axes (proportional lock aware).
-   Groups have no size fields of their own (their frame = the children AABB). */
+   For a GROUP the fields edit its own scale params: children rescale with the
+   frame (the same math the frame gestures use). */
 function applyLayerSize(axis) {
-  const l = getSelectedLayers()[0]; if (!l || l.locked || isGroupLayer(l)) return;
+  const l = getSelectedLayers()[0]; if (!l || l.locked) return;
   const ab = getActiveArtboard();
   const inp = axis === "w" ? dom.inputWidth : dom.inputHeight;
   const v = evalNumericField(inp.value, ab ? (axis === "w" ? ab.canvasSize.width : ab.canvasSize.height) : 0);
+  if (isGroupLayer(l)) {
+    if (v == null || v < 1) { inp.value = Math.round(axis === "w" ? l.width : l.height); return; }
+    History.checkpoint();
+    const curW = l.width > 0 ? l.width : 1, curH = l.height > 0 ? l.height : 1;
+    let nw = curW, nh = curH;
+    if (axis === "w") { nw = v; if (state.proportionalLock) nh = Math.max(1, Math.round(v * (curH / curW))); }
+    else { nh = v; if (state.proportionalLock) nw = Math.max(1, Math.round(v * (curW / curH))); }
+    scaleGroupFrame(l, nw, nh);
+    refreshAfterStructureChange(); updateToolbar();
+    dom.inputWidth.value = Math.round(l.width); dom.inputHeight.value = Math.round(l.height);
+    return;
+  }
   if (v == null || v < 1) { inp.value = Math.round(axis === "w" ? l.width : l.height); return; }   // junk -> revert to current
   History.checkpoint();
   if (axis === "w") updateLayer(l.id, state.proportionalLock
@@ -5736,8 +6679,11 @@ function posRefFrame() {
 }
 function posFieldValue(axis) {
   const l = getSelectedLayers()[0]; if (!l) return null;
-  // a GROUP's position is its AABB top-left (children move as one via setLayerPos)
+  // a GROUP's position is its OWN frame top-left (its persistent params);
+  // a legacy group without geometry falls back to the children AABB
   if (isGroupLayer(l)) {
+    const gf = groupFrameOf(l);
+    if (gf) return axis === "x" ? gf.cx - gf.w / 2 : gf.cy - gf.h / 2;
     const b = layerWorldAABB(l); if (!b) return 0;
     return axis === "x" ? b.left : b.top;
   }
@@ -5750,13 +6696,17 @@ function posFieldValue(axis) {
 }
 function setLayerPos(axis, v) {
   const l = getSelectedLayers()[0]; if (!l || l.locked) return;
-  // a GROUP: shifting the AABB's edge shifts every descendant by the delta
+  // a GROUP: shifting its own frame's edge shifts the frame AND every
+  // descendant by the same delta (the frame is the group's position param)
   if (isGroupLayer(l)) {
     const ab = getActiveArtboard(); if (!ab) return;
-    const b = layerWorldAABB(l); if (!b) return;
-    const d = axis === "x" ? v - b.left : v - b.top;
+    const gf = groupFrameOf(l);
+    const left = gf ? gf.cx - gf.w / 2 : (() => { const b = layerWorldAABB(l); return b ? b.left : 0; })();
+    const top  = gf ? gf.cy - gf.h / 2 : (() => { const b = layerWorldAABB(l); return b ? b.top : 0; })();
+    const d = axis === "x" ? v - left : v - top;
     if (!d) return;
     History.checkpoint();
+    if (gf) { if (axis === "x") l.x += d; else l.y += d; }
     descendantsOf(ab, l.id).forEach(c => updateLayer(c.id, axis === "x" ? { x: c.x + d } : { y: c.y + d }));
     refreshAfterStructureChange();
     return;
@@ -5786,7 +6736,10 @@ function applyRotationFromInput() {
   const l = getSelectedLayers()[0]; if (!l) return;
   const v = evalNumericField(dom.inputRotation.value);
   if (v == null) { dom.inputRotation.value = Math.round(l.rotation); return; }
-  History.checkpoint(); updateLayer(l.id, { rotation: normalizeAngle(v) });
+  History.checkpoint();
+  if (isGroupLayer(l)) rotateGroupFrame(l, v);   // the group's own rotate param
+  else updateLayer(l.id, { rotation: normalizeAngle(v) });
+  refreshAfterStructureChange();
   updateToolbar();
   dom.inputRotation.value = Math.round(l.rotation);
 }
@@ -5794,7 +6747,14 @@ function applyOpacityFromInput() {
   const l = getSelectedLayers()[0]; if (!l) return;
   const v = evalNumericField(dom.inputOpacity.value);
   if (v == null) { dom.inputOpacity.value = Math.round(l.opacity * 100); return; }
-  History.checkpoint(); updateLayer(l.id, { opacity: clamp(v, 0, 100) / 100 });
+  History.checkpoint();
+  // a GROUP's opacity multiplies into every child — the folder itself draws
+  // nothing, so the visual change comes only from the children
+  if (isGroupLayer(l)) {
+    const o = clamp(v, 0, 100) / 100;
+    l.opacity = o;
+    descendantsOf(getActiveArtboard(), l.id).forEach(c => updateLayer(c.id, { opacity: o }));
+  } else updateLayer(l.id, { opacity: clamp(v, 0, 100) / 100 });
   updateToolbar();
   dom.inputOpacity.value = Math.round(l.opacity * 100);
 }
@@ -5832,23 +6792,32 @@ function applyCanvasSize(sourceId) {
 /* ============================== POPOVERS / MENU ============================== */
 /* Only ONE popover can be open: each open closes the other. The popovers also
    close when the window itself loses focus (switching apps/tabs). */
+/* Place a popover under its button and keep it inside the viewport on both
+   axes. On a 360px phone the old "left: rect.left" pushed Help/View off the
+   right edge, and tall menus ran under the bottom edge. Call AFTER un-hiding
+   so offsetWidth/offsetHeight are measurable. */
+function placePopover(pop, btn, minWidth) {
+  const rect = btn.getBoundingClientRect();
+  const w = Math.max(minWidth || 0, pop.offsetWidth || 0);
+  const h = pop.offsetHeight || 0;
+  const pad = 8;
+  pop.style.left = Math.max(pad, Math.min(rect.left, window.innerWidth - w - pad)) + "px";
+  let top = rect.bottom + 4;
+  if (top + h > window.innerHeight - pad) top = Math.max(pad, window.innerHeight - h - pad);
+  pop.style.top = top + "px";
+}
 function openMenu() {
   closeViewPopover();
-  const btn = $("btn-menu");
-  const rect = btn.getBoundingClientRect();
-  dom.menuPopover.style.top = (rect.bottom + 4) + "px";
-  dom.menuPopover.style.left = rect.left + "px";
   dom.menuPopover.classList.remove("hidden");
+  placePopover(dom.menuPopover, $("btn-menu"), 240);
   History.updateUndoMenu();
   $("menu-autosave").classList.toggle("checked", state.autosaveEnabled);
 }
 function closeMenu() { dom.menuPopover.classList.add("hidden"); }
 function openHelpPopover() {
   closeMenu(); closeViewPopover();
-  const rect = $("btn-help").getBoundingClientRect();
-  dom.helpPopover.style.top = (rect.bottom + 4) + "px";
-  dom.helpPopover.style.left = rect.left + "px";
   dom.helpPopover.classList.remove("hidden");
+  placePopover(dom.helpPopover, $("btn-help"), 240);
 }
 function closeHelpPopover() { dom.helpPopover.classList.add("hidden"); }
 function openShortcutsModal() {
@@ -5988,10 +6957,8 @@ function openAddPopover() {
   const ab = getActiveArtboard(); if (!ab) return;
   const patItem = $("add-item-pattern");
   if (patItem) patItem.classList.toggle("hidden", !isLayout(ab));   // patterns only fill pages
-  const rect = dom.btnAddLayer.getBoundingClientRect();
-  dom.addPopover.style.top = (rect.bottom + 4) + "px";
-  dom.addPopover.style.left = Math.min(rect.left, window.innerWidth - 200) + "px";
   dom.addPopover.classList.remove("hidden");
+  placePopover(dom.addPopover, dom.btnAddLayer, 190);
 }
 function closeAddPopover() { dom.addPopover.classList.add("hidden"); }
 function openPatpickModal() {
@@ -6038,11 +7005,9 @@ function confirmPatpickModal() {
 
 function openViewPopover() {
   closeMenu();
-  const rect = dom.btnView.getBoundingClientRect();
-  dom.viewPopover.style.top = (rect.bottom + 4) + "px";
-  dom.viewPopover.style.left = Math.min(rect.left, window.innerWidth - 270) + "px";
   applyViewUI();
   dom.viewPopover.classList.remove("hidden");
+  placePopover(dom.viewPopover, dom.btnView, 250);
 }
 function closeViewPopover() { dom.viewPopover.classList.add("hidden"); }
 /* ===== Layer context menu (right-click on a panel item OR a canvas layer).
@@ -6074,7 +7039,469 @@ function handleContextAction(action) {
   else if (action === "group") groupSelected();
   else if (action === "ungroup") ungroupSelected();
 }
-function closeAllPopovers() { closeMenu(); closeViewPopover(); closeHelpPopover(); closeContextMenu(); closeAddPopover(); }
+function closeAllPopovers() { closeMenu(); closeViewPopover(); closeHelpPopover(); closeContextMenu(); closeAddPopover(); GradientUI.close(); }
+
+/* ========================= GRADIENT EDITOR (canvas background) =========================
+   Figma-style popover behind the toolbar swatch: a type row (solid / linear /
+   radial), the gradient BAR with draggable stops (click the bar to add one,
+   click a stop to pick its color, drag to move, button to delete — min 2),
+   and an angle field for linear. Every change checkpoints history, repaints
+   the canvas and autosaves. Layout pages only — pattern tiles keep the plain
+   color pick. */
+const GradientUI = (() => {
+  const pop = dom.gradientPopover;
+  const kindRow = $("grad-kind-row");
+  const sv = $("grad-sv"), svCursor = $("grad-sv-cursor");
+  const hue = $("grad-hue"), hueThumb = $("grad-hue-thumb");
+  const alphaSlider = $("grad-alpha-slider"), alphaThumb = $("grad-alpha-thumb");
+  const hexInput = $("grad-hex");
+  const barWrap = $("grad-bar-wrap"), bar = $("grad-bar"), stopsEl = $("grad-stops");
+  let open = false, selStop = 0;
+  /* the WORKING color of the solid fill / the selected gradient stop, kept as
+     {h,s,v,a} between pointer moves so hue survives saturation/value drags */
+  let hsv = { h: 210, s: 1, v: 1, a: 1 };
+
+  /* ---------- color math (hex <-> hsv) ---------- */
+  function hexToHsv(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    const R = r / 255, G = g / 255, B = b / 255;
+    const mx = Math.max(R, G, B), mn = Math.min(R, G, B), d = mx - mn;
+    let h = 0;
+    if (d) {
+      if (mx === R) h = 60 * (((G - B) / d) % 6);
+      else if (mx === G) h = 60 * ((B - R) / d + 2);
+      else h = 60 * ((R - G) / d + 4);
+    }
+    if (h < 0) h += 360;
+    return { h, s: mx ? d / mx : 0, v: mx };
+  }
+  function hsvToHex(h, s, v) {
+    const c = v * s, hp = ((h % 360) + 360) % 360 / 60, x = c * (1 - Math.abs(hp % 2 - 1));
+    let r = 0, g = 0, b = 0;
+    if (hp < 1) [r, g, b] = [c, x, 0]; else if (hp < 2) [r, g, b] = [x, c, 0];
+    else if (hp < 3) [r, g, b] = [0, c, x]; else if (hp < 4) [r, g, b] = [0, x, c];
+    else if (hp < 5) [r, g, b] = [x, 0, c]; else [r, g, b] = [c, 0, x];
+    const m = v - c;
+    return "#" + [r + m, g + m, b + m].map(u => Math.round(clamp(u, 0, 1) * 255).toString(16).padStart(2, "0")).join("");
+  }
+
+  /* ---------- model access ---------- */
+  /* Solid/gradient background works on BOTH artboard kinds now: a pattern
+     tile's background bakes into the tile (and so tiles over a page). */
+  function abg() {
+    return getActiveArtboard();
+  }
+  function grad() {
+    const ab = abg();
+    return ab && ab.bgType === "gradient" ? normalizeBgGradient(ab.bgGradient) : null;
+  }
+  /* the color the picker edits NOW: solid bg, or the selected stop */
+  function currentColor(ab) {
+    const g = grad();
+    if (!g) return { hex: ab.backgroundColor || "#ffffff", a: clamp((typeof ab.bgAlpha === "number" ? ab.bgAlpha : 100) / 100, 0, 1) };
+    const s = g.stops[Math.min(selStop, g.stops.length - 1)];
+    return { hex: s.color, a: clamp((typeof ab.bgAlpha === "number" ? ab.bgAlpha : 100) / 100, 0, 1) };
+  }
+  function apply(mut, opts = {}) {
+    const ab = abg(); if (!ab) return;
+    if (!opts.silent) History.checkpoint();
+    mut(ab);
+    Scheduler.mark({ canvas: true, preview: true });
+    updateToolbar();
+    ProjectStorage.scheduleAutosave();
+    if (!opts.noRender) render();
+  }
+
+  /* ---------- popover rendering ---------- */
+  function render() {
+    const ab = abg(); if (!ab) { pop.classList.add("hidden"); open = false; return; }
+    const g = grad();
+    // tabs + kind segment
+    pop.querySelectorAll(".grad-type-btn").forEach(b => {
+      b.classList.toggle("active", g ? b.dataset.gt === "gradient" : b.dataset.gt === "solid");
+    });
+    kindRow.classList.toggle("hidden", !g);
+    if (g) kindRow.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("active", b.dataset.gk === g.type);
+    });
+    // picker = solid color or selected stop
+    const cur = currentColor(ab);
+    if (document.activeElement !== hexInput) hexInput.value = cur.hex;
+    const h2 = hexToHsv(cur.hex);
+    if (!svDrag && !hueDrag && !alphaDrag) hsv = { ...h2, a: cur.a };
+    // SV square background: hue at full sat/val
+    const base = hsvToHex(hsv.h, 1, 1);
+    sv.style.background = "linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, " + base + ")," + base;
+    svCursor.style.left = (hsv.s * 100) + "%";
+    svCursor.style.top = ((1 - hsv.v) * 100) + "%";
+    svCursor.style.background = cur.hex;
+    // hue slider
+    hueThumb.style.left = (hsv.h / 360 * 100) + "%";
+    // alpha slider: transparent -> current color
+    alphaSlider.style.color = cur.hex;
+    alphaSlider.style.background = "linear-gradient(90deg, transparent, " + cur.hex + ")";
+    alphaThumb.style.left = (hsv.a * 100) + "%";
+    // stop bar
+    barWrap.classList.toggle("hidden", !g);
+    if (!g) return;
+    if (selStop >= g.stops.length) selStop = g.stops.length - 1;
+    bar.style.background = bgGradientCss(g);
+    stopsEl.textContent = "";
+    g.stops.forEach((s, i) => {
+      const el = document.createElement("button");
+      el.className = "grad-stop" + (i === selStop ? " active" : "");
+      el.style.left = (s.pos * 100) + "%";
+      el.style.background = s.color;
+      el.title = Math.round(s.pos * 100) + "% · " + s.color + (i === 0 || i === g.stops.length - 1 ? "" : " — double-click or Delete to remove");
+      el.addEventListener("dblclick", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        deleteStop(i);
+      });
+      el.addEventListener("pointerdown", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (i !== selStop) { selStop = i; render(); }
+        const rect = barWrap.getBoundingClientRect();
+        // drag on WINDOW level: render() rebuilds the bar after every move,
+        // so element-level listeners would be lost with the old node
+        const start = { pos: g.stops[i].pos, x: e.clientX };
+        const move = (ev) => {
+          // dead zone: a few px of travel select the stop without moving it,
+          // so a click never nudges a stop by accident
+          if (start.pos !== null && Math.abs(ev.clientX - start.x) < 3) return;
+          start.pos = null;
+          const p = clamp((ev.clientX - rect.left) / rect.width, 0, 1);
+          apply((ab2) => {
+            const g2 = normalizeBgGradient(ab2.bgGradient); if (!g2) return;
+            // neighbors form a moving fence the dragged stop cannot cross —
+            // stops never pass each other, so the bar stays readable and the
+            // selected dot keeps its color while dragging
+            const lo = i > 0 ? g2.stops[i - 1].pos : 0;
+            const hi = i < g2.stops.length - 1 ? g2.stops[i + 1].pos : 1;
+            g2.stops[i].pos = clamp(p, lo, hi);
+            ab2.bgGradient = g2;
+            selStop = i;
+          });
+        };
+        const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+      });
+      stopsEl.appendChild(el);
+    });
+  }
+  /* Remove stop i (double-click on the dot / Delete while the bar is open).
+     The END stops (first at pos 0, last at pos 1) are the gradient's extent —
+     they cannot be removed, only recolored. */
+  function deleteStop(i) {
+    const ab = abg(); if (!ab) return;
+    const g = normalizeBgGradient(ab.bgGradient); if (!g) return;
+    if (i < 0 || i >= g.stops.length) return;
+    if (i === 0 || i === g.stops.length - 1) return;   // end stops stay
+    if (g.stops.length <= 2) return;                   // a gradient needs two
+    apply((ab2) => {
+      const g2 = normalizeBgGradient(ab2.bgGradient); if (!g2) return;
+      if (i === 0 || i === g2.stops.length - 1 || g2.stops.length <= 2) return;
+      g2.stops.splice(i, 1);
+      ab2.bgGradient = g2;
+    });
+    selStop = Math.min(selStop, grad() ? grad().stops.length - 1 : 0);
+    render();
+    GradientRuler.update();
+  }
+
+  /* ---------- pointer drags (SV / hue / alpha) ---------- */
+  let svDrag = false, hueDrag = false, alphaDrag = false;
+  function bindSlider(el, onMove) {
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* lost/synthetic pointer */ }
+      const move = (ev) => onMove(ev);
+      const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+      onMove(e);   // a plain click also applies
+    });
+  }
+  /* write hsv back into the model (solid color or selected stop) */
+  function commitHsv() {
+    const hex = hsvToHex(hsv.h, hsv.s, hsv.v);
+    const aPct = Math.round(hsv.a * 100);
+    apply((ab) => {
+      const g = normalizeBgGradient(ab.bgGradient);
+      if (ab.bgType === "gradient" && g) g.stops[Math.min(selStop, g.stops.length - 1)].color = hex;
+      else ab.backgroundColor = hex;
+      ab.bgGradient = g; ab.bgAlpha = aPct;
+    });
+  }
+  bindSlider(sv, (e) => {
+    svDrag = true;
+    const r = sv.getBoundingClientRect();
+    hsv.s = clamp((e.clientX - r.left) / r.width, 0, 1);
+    hsv.v = 1 - clamp((e.clientY - r.top) / r.height, 0, 1);
+    commitHsv();
+    svDrag = false;
+  });
+  bindSlider(hue, (e) => {
+    hueDrag = true;
+    const r = hue.getBoundingClientRect();
+    hsv.h = clamp((e.clientX - r.left) / r.width, 0, 1) * 360;
+    commitHsv();
+    hueDrag = false;
+  });
+  bindSlider(alphaSlider, (e) => {
+    alphaDrag = true;
+    const r = alphaSlider.getBoundingClientRect();
+    hsv.a = clamp((e.clientX - r.left) / r.width, 0, 1);
+    commitHsv();
+    alphaDrag = false;
+  });
+
+  /* ---------- hex / alpha fields ---------- */
+  hexInput.addEventListener("change", () => {
+    let v = hexInput.value.trim().replace(/^#*/, "#");
+    if (!/^#[0-9a-f]{6}$/i.test(v)) { if (/^#[0-9a-f]{3}$/i.test(v)) v = "#" + v.slice(1).split("").map(c => c + c).join(""); else { render(); return; } }
+    apply((ab) => {
+      const g = normalizeBgGradient(ab.bgGradient);
+      if (ab.bgType === "gradient" && g) g.stops[Math.min(selStop, g.stops.length - 1)].color = v.toLowerCase();
+      else ab.backgroundColor = v.toLowerCase();
+      ab.bgGradient = g;
+    });
+  });
+
+  /* ---------- tabs & kind ---------- */
+  pop.querySelectorAll(".grad-type-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      const t = b.dataset.gt;
+      if (t === "solid") {
+        apply((ab) => {
+          if (ab.bgType === "gradient") {
+            // keep the LOOK: the selected stop becomes the solid color
+            const g = normalizeBgGradient(ab.bgGradient);
+            if (g) ab.backgroundColor = g.stops[Math.min(selStop, g.stops.length - 1)].color;
+          }
+          ab.bgType = "solid"; ab.bgGradient = null;
+        });
+      } else {
+        apply((ab) => {
+          if (ab.bgType !== "gradient") {
+            const a = angleToPoints(90);
+            ab.bgGradient = { type: "linear", p0: a.p0, p1: a.p1, stops: [{ pos: 0, color: ab.backgroundColor || "#ffffff" }, { pos: 1, color: "#ffffff" }] };
+            ab.bgType = "gradient";
+            if (ab.bgAlpha === 0) ab.bgAlpha = 100;
+            selStop = 0;
+          }
+        });
+      }
+      GradientRuler.update();
+      render();
+    });
+  });
+  kindRow.querySelectorAll("button").forEach(b => {
+    b.addEventListener("click", () => {
+      const k = b.dataset.gk;
+      apply((ab) => {
+        const g = normalizeBgGradient(ab.bgGradient); if (!g) return;
+        // angular renders as a conic overlay on the page
+        g.type = k === "radial" ? "radial" : (k === "angular" ? "angular" : "linear");
+        ab.bgGradient = g;
+      });
+      GradientRuler.update();
+      render();
+    });
+  });
+
+  /* ---------- stop bar: click adds a stop ---------- */
+  barWrap.addEventListener("pointerdown", (e) => {
+    const g = grad(); if (!g || e.target.classList.contains("grad-stop")) return;
+    const rect = barWrap.getBoundingClientRect();
+    const p = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+    const col = colorAtPos(g, p);
+    apply((ab) => {
+      const g2 = normalizeBgGradient(ab.bgGradient); if (!g2) return;
+      g2.stops.push({ pos: p, color: col }); g2.stops.sort((a, b) => a.pos - b.pos); ab.bgGradient = g2;
+    });
+    const after = grad();
+    selStop = Math.max(0, after.stops.findIndex(s => s.pos >= p));
+    render();
+  });
+
+  /* ---------- open / close ---------- */
+  function openPopover() {
+    if (!getActiveArtboard()) return;   // any artboard: layout pages AND pattern tiles
+    closeAllPopoversExceptGradient();
+    const rect = dom.btnBgGradient.getBoundingClientRect();
+    pop.classList.remove("hidden");
+    placePopover(pop, dom.btnBgGradient, 246);
+    open = true;
+    render();
+    GradientRuler.update();
+  }
+  function close() {
+    if (!open) return;
+    pop.classList.add("hidden"); open = false;
+    GradientRuler.update();
+  }
+  function closeAllPopoversExceptGradient() {
+    closeMenu(); closeViewPopover(); closeHelpPopover(); closeContextMenu(); closeAddPopover();
+  }
+  function toggle() { open ? close() : openPopover(); }
+
+  function init() {
+    dom.btnBgGradient.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
+    pop.addEventListener("pointerdown", (e) => e.stopPropagation());
+    window.addEventListener("pointerdown", (e) => {
+      if (!open) return;
+      // the on-canvas ruler dots belong to this editor too — dragging them
+      // must NOT close the popover
+      if (pop.contains(e.target) || dom.btnBgGradient.contains(e.target) || e.target.closest(".gr-dot, #gradient-ruler")) return;
+      close();
+    }, true);
+  }
+  return { init, open: openPopover, close, toggle, render, isOpen: () => open, selectStop: (i) => { selStop = i; render(); }, deleteSelectedStop: () => deleteStop(selStop) };
+})();
+
+/* ===================== ON-CANVAS GRADIENT RULER (Figma-style) =====================
+   While the gradient popover is open on a gradient page, a dashed axis with
+   draggable end points and stop dots overlays the canvas. Dragging an END
+   rotates/stretches the gradient (p0/p1 move, clamped to the page); dragging
+   a STOP DOT moves that stop along the axis. Position = world coords via
+   ab.pan/ab.zoom, exactly like the gizmo. */
+const GradientRuler = (() => {
+  const root = $("gradient-ruler");
+  let drag = null;   // { kind: "p0"|"p1"|"stop", idx }
+
+  function toScreen(ab, p) {
+    return { x: p.x * ab.canvasSize.width * ab.zoom + ab.pan.x, y: p.y * ab.canvasSize.height * ab.zoom + ab.pan.y };
+  }
+  function toFrac(ab, sx, sy) {
+    // same extended range as gradPoint: the handles can be dragged up to a
+    // full page beyond the canvas on any side
+    return {
+      x: clamp((sx - ab.pan.x) / ab.zoom / ab.canvasSize.width, -GRAD_EXTENT, 1 + GRAD_EXTENT),
+      y: clamp((sy - ab.pan.y) / ab.zoom / ab.canvasSize.height, -GRAD_EXTENT, 1 + GRAD_EXTENT),
+    };
+  }
+  function active() {
+    const ab = getActiveArtboard();
+    if (!ab || !GradientUI.isOpen()) return null;   // any artboard kind
+    return ab.bgType === "gradient" ? { ab, g: normalizeBgGradient(ab.bgGradient) } : null;
+  }
+
+  function build() {
+    if (root._built) return;
+    root._line = document.createElement("div");
+    root._line.className = "gr-line";
+    root.appendChild(root._line);
+    root._d0 = document.createElement("div");
+    root._d0.className = "gr-dot gr-end";
+    root._d0.dataset.k = "p0";
+    root.appendChild(root._d0);
+    root._d1 = document.createElement("div");
+    root._d1.className = "gr-dot gr-end";
+    root._d1.dataset.k = "p1";
+    root.appendChild(root._d1);
+    root._built = true;
+  }
+
+  function update() {
+    build();
+    const act = active();
+    if (!act) { root.classList.add("hidden"); return; }
+    const { ab, g } = act;
+    root.classList.remove("hidden");
+    const a = toScreen(ab, g.p0), b = toScreen(ab, g.p1);
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    root._line.style.left = a.x + "px";
+    root._line.style.top = a.y + "px";
+    root._line.style.width = len + "px";
+    root._line.style.transform = "rotate(" + radToDeg(ang) + "deg)";
+    root._d0.style.left = a.x + "px"; root._d0.style.top = a.y + "px"; root._d0.style.background = g.stops[0].color;
+    root._d1.style.left = b.x + "px"; root._d1.style.top = b.y + "px"; root._d1.style.background = g.stops[g.stops.length - 1].color;
+    // stop dots: only MIDDLE stops (ends are p0/p1 handles)
+    [...root.querySelectorAll(".gr-stop")].forEach(el => el.remove());
+    g.stops.forEach((s, i) => {
+      if (i === 0 || i === g.stops.length - 1) return;
+      const p = { x: g.p0.x + (g.p1.x - g.p0.x) * s.pos, y: g.p0.y + (g.p1.y - g.p0.y) * s.pos };
+      const sp = toScreen(ab, p);
+      const el = document.createElement("div");
+      el.className = "gr-dot gr-stop";
+      el.dataset.k = "stop"; el.dataset.i = i;
+      el.style.left = sp.x + "px"; el.style.top = sp.y + "px"; el.style.background = s.color;
+      root.appendChild(el);
+    });
+  }
+
+  function init() {
+    dom.artboardArea.addEventListener("pointerdown", (e) => {
+      const act = active(); if (!act) return;
+      const t = e.target.closest(".gr-dot"); if (!t) return;
+      e.preventDefault(); e.stopPropagation();
+      drag = { kind: t.dataset.k, idx: parseInt(t.dataset.i, 10) || 0 };
+      try { t.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+    });
+    // move/up on WINDOW: update() rebuilds the dots after every move, so
+    // element/area-level listeners (and pointer capture) would be lost
+    window.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const act = active(); if (!act) { drag = null; return; }
+      const rect = dom.artboardArea.getBoundingClientRect();
+      const f = toFrac(act.ab, e.clientX - rect.left, e.clientY - rect.top);
+      if (drag.kind === "stop") {
+        // project the pointer onto the p0->p1 axis -> stop position
+        const g = act.g, ab = act.ab;
+        const dx = g.p1.x - g.p0.x, dy = g.p1.y - g.p0.y;
+        const t = (dx || dy) ? ((f.x - g.p0.x) * dx + (f.y - g.p0.y) * dy) / (dx * dx + dy * dy) : 0;
+        const pos = clamp(t, 0, 1);
+        History.checkpoint();
+        const g2 = normalizeBgGradient(ab.bgGradient); if (!g2) return;
+        // neighbors form a fence the dragged stop cannot cross — stops never
+        // pass each other on the ruler, so the dots stay readable and the
+        // dragged dot keeps its identity (no re-sort shuffling mid-drag)
+        if (drag.idx > 0 && drag.idx < g2.stops.length - 1) {
+          const lo = g2.stops[drag.idx - 1].pos, hi = g2.stops[drag.idx + 1].pos;
+          g2.stops[drag.idx].pos = clamp(pos, lo, hi);
+        }
+        ab.bgGradient = g2;
+        Scheduler.mark({ canvas: true, preview: true });
+        GradientUI.render();
+        ProjectStorage.scheduleAutosave();
+        update();
+      } else {
+        History.checkpoint();
+        const g2 = normalizeBgGradient(act.ab.bgGradient); if (!g2) return;
+        g2[drag.kind] = f; act.ab.bgGradient = g2;
+        Scheduler.mark({ canvas: true, preview: true });
+        GradientUI.render();
+        ProjectStorage.scheduleAutosave();
+        update();
+      }
+    });
+    window.addEventListener("pointerup", () => { drag = null; });
+  }
+  return { init, update, isActive: () => !!active() };
+})();
+
+/* Interpolated hex color of a gradient at position p (0..1) — used when a new
+   stop is inserted so it blends seamlessly into its neighborhood. */
+function colorAtPos(g, p) {
+  const st = g.stops;
+  if (p <= st[0].pos) return st[0].color;
+  if (p >= st[st.length - 1].pos) return st[st.length - 1].color;
+  for (let i = 0; i < st.length - 1; i++) {
+    if (p >= st[i].pos && p <= st[i + 1].pos) {
+      const t = st[i + 1].pos === st[i].pos ? 0 : (p - st[i].pos) / (st[i + 1].pos - st[i].pos);
+      const a = hexToRgb(st[i].color), b = hexToRgb(st[i + 1].color);
+      const mix = (x, y) => Math.round(x + (y - x) * t);
+      return "#" + [mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b)].map(v => v.toString(16).padStart(2, "0")).join("");
+    }
+  }
+  return st[st.length - 1].color;
+}
+function hexToRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.test(hex || "") ? hex.replace("#", "") : "ffffff";
+  return { r: parseInt(m.slice(0, 2), 16), g: parseInt(m.slice(2, 4), 16), b: parseInt(m.slice(4, 6), 16) };
+}
 function handleMenuAction(action) {
   switch (action) {
     case "new-pattern": addPatternArtboard(); break;
@@ -6205,10 +7632,21 @@ function bindNumberField(input, { scrub, commit }) {
     });
   }
 }
-/* ONE scrub helper per CONCEPT (not per field): layer size, canvas size. */
+/* ONE scrub helper per CONCEPT (not per field): layer size, canvas size.
+   A GROUP scrubs its own scale/rotate params through the same frame math
+   the commit path uses — the canvas follows the drag live. */
 function layerSizeScrub(axis) {
   return (v) => {
-    const l = getSelectedLayers()[0]; if (!l || l.locked || isGroupLayer(l)) return;
+    const l = getSelectedLayers()[0]; if (!l || l.locked) return;
+    if (isGroupLayer(l)) {
+      const gf = groupFrameOf(l); if (!gf || v < 1) return;
+      const curW = gf.w, curH = gf.h;
+      scaleGroupFrame(l,
+        axis === "w" ? v : (state.proportionalLock ? Math.max(1, v * (curW / curH)) : curW),
+        axis === "h" ? v : (state.proportionalLock ? Math.max(1, v * (curH / curW)) : curH));
+      Scheduler.mark({ gizmo: true });
+      return;
+    }
     if (axis === "w") updateLayer(l.id, state.proportionalLock
       ? { width: v, height: Math.max(1, Math.round(v * (l.height / l.width))) }
       : { width: v });
@@ -6234,11 +7672,26 @@ function setupScrubbableInputs() {
   bindNumberField(dom.inputPosX, { scrub: (v) => setLayerPos("x", v), commit: () => applyLayerPos("x") });
   bindNumberField(dom.inputPosY, { scrub: (v) => setLayerPos("y", v), commit: () => applyLayerPos("y") });
   bindNumberField(dom.inputRotation, {
-    scrub: (v) => { const l = getSelectedLayers()[0]; if (l && !l.locked) updateLayer(l.id, { rotation: normalizeAngle(v) }); },
+    scrub: (v) => {
+      const l = getSelectedLayers()[0]; if (!l || l.locked) return;
+      if (isGroupLayer(l)) { rotateGroupFrame(l, normalizeAngle(v)); Scheduler.mark({ gizmo: true }); return; }
+      updateLayer(l.id, { rotation: normalizeAngle(v) });
+    },
     commit: applyRotationFromInput,
   });
   bindNumberField(dom.inputOpacity, {
-    scrub: (v) => { const l = getSelectedLayers()[0]; if (l) updateLayer(l.id, { opacity: clamp(v, 0, 100) / 100 }); },
+    scrub: (v) => {
+      const l = getSelectedLayers()[0]; if (!l) return;
+      // a GROUP's opacity multiplies into every child (a folder draws nothing
+      // itself) — the scrub must show on the canvas immediately
+      if (isGroupLayer(l)) {
+        const o = clamp(v, 0, 100) / 100;
+        descendantsOf(getActiveArtboard(), l.id).forEach(c => updateLayer(c.id, { opacity: o }));
+        l.opacity = o;
+        return;
+      }
+      updateLayer(l.id, { opacity: clamp(v, 0, 100) / 100 });
+    },
     commit: applyOpacityFromInput,
   });
   bindNumberField(dom.inputCanvasW, { scrub: canvasSizeScrub("w"), commit: () => applyCanvasSize("input-canvas-w") });
@@ -6303,6 +7756,12 @@ function handleKeyDown(e) {
     return;
   }
   if (e.code === "Delete" || e.code === "Backspace") {
+    // an open gradient popover: Delete removes the SELECTED stop (not layers)
+    if (GradientUI.isOpen()) {
+      e.preventDefault();
+      GradientUI.deleteSelectedStop();
+      return;
+    }
     if (state.selectedGuideId) { e.preventDefault(); deleteGuide(state.selectedGuideId); return; }
     if (state.selectedLayerIds.length > 0) { e.preventDefault(); deleteSelected(); }
     return;
@@ -6340,8 +7799,24 @@ function handleKeyDown(e) {
     e.preventDefault();
     if (!state._kbCheckpoint) { History.checkpoint(); state._kbCheckpoint = true; }
     sel.forEach(l => { l.x += dx; l.y += dy; });
-    const gb = state.groupBox;   // a ROTATED remembered frame follows the nudge
-    if (gb && gb.rot !== 0 && gb.key === groupKeyOf(sel.map(l => l.id))) { gb.cx += dx; gb.cy += dy; }
+    // a group's OWN frame rides the nudge like any move gesture
+    const abN = getActiveArtboard();
+    const nudgeSel = new Set(getTransformableLayers().map(l => l.id));
+    if (abN) abN.layers.forEach(l => {
+      if (!isGroupLayer(l) || !(l.width > 0)) return;
+      if (nudgeSel.has(l.id) || ancestorIds(abN, l).some(a => nudgeSel.has(a))) { l.x += dx; l.y += dy; }
+    });
+    const gb = state.groupBox;   // a ROTATED remembered multi-frame follows the nudge
+    if (gb && gb.rot !== 0 && gb.key === groupFrameKeyOf(sel.map(l => l.id))) { gb.cx += dx; gb.cy += dy; }
+    // nudged children of a NON-selected group re-draw that group's frame
+    refitGroupsAround(sel.map(l => l.id));
+    // pattern mode: a nudge that leaves a layer fully outside the canvas
+    // re-anchors it onto the wrapped copy — nothing rests beyond the canvas
+    const abKb = getActiveArtboard();
+    if (abKb && !isLayout(abKb)) {
+      reanchorOutsideLayers(abKb, sel.map(l => l.id), { keepSelection: true });
+      refitGroupsAround(sel.map(l => l.id));
+    }
     Scheduler.mark({ canvas: true });
     ProjectStorage.scheduleAutosave();
   }
@@ -6595,12 +8070,17 @@ function wireEvents() {
   // every number field (layer W/H, rotation, opacity, canvas W/H, grid W/H,
   // guide pos, bg alpha) is wired ONCE, in setupScrubbableInputs()
   setupScrubbableInputs();
+  GradientUI.init();
+  GradientRuler.init();
   window.addEventListener("blur", closeAllPopovers);   // popover dies with window focus
   dom.bgPick.addEventListener("input", (e) => {
     const ab = getActiveArtboard(); if (!ab) return;
     History.checkpoint();
     ab.backgroundColor = e.target.value;
     if (ab.bgAlpha === 0) ab.bgAlpha = 100;      // picking a color makes it visible
+    // picking a solid color while a GRADIENT is on = switching back to solid
+    // (the same as clicking the first type button in the gradient editor)
+    if (ab.bgType === "gradient") { ab.bgType = "solid"; ab.bgGradient = null; GradientUI.close(); }
     Scheduler.mark({ canvas: true, preview: true });
     updateToolbar();
     ProjectStorage.scheduleAutosave();
@@ -6624,9 +8104,10 @@ function wireEvents() {
     const pick = pickLayerAt(getMouseWorld(e));
     if (pick) {
       // same rule as a plain click: a layer inside a folder right-clicks its
-      // whole outermost folder (Ctrl = the layer alone)
+      // whole outermost folder (Ctrl = the layer alone, isolated)
+      const inGroup = folderSelectId(pick.layer.id) !== pick.layer.id;
       const gid = (e.ctrlKey || e.metaKey) ? pick.layer.id : folderSelectId(pick.layer.id);
-      if (!state.selectedLayerIds.includes(gid)) selectLayer(gid, { additive: e.ctrlKey || e.metaKey });
+      if (!state.selectedLayerIds.includes(gid)) selectLayer(gid, { additive: (e.ctrlKey || e.metaKey) && !inGroup });
       showContextMenu(e.clientX, e.clientY);
     }
     // right-click on empty space: native menu suppressed, nothing to show
@@ -6653,7 +8134,14 @@ function bootProject(name) {
   return p;
 }
 async function init() {
+  /* Does the user already have saved preferences? If not, this is a first
+     visit: on a phone the 250px layers panel would leave the canvas ~110px
+     wide, so start it collapsed. The toggle still works and the choice is
+     remembered from then on. */
+  let hasSavedSettings = false;
+  try { hasSavedSettings = !!localStorage.getItem("pattern-studio-settings"); } catch (err) {}
   loadSettings();
+  if (!hasSavedSettings && window.innerWidth <= 700) state.sidebarCollapsed = true;
   applyTheme(state.theme);
   dom.app.classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
   wireEvents();
@@ -6682,6 +8170,29 @@ async function init() {
 }
 init();
 
+</script>
+<script>
+/* PWA wiring. These single-file builds shipped without it, so browsers that had
+   the old service worker registered kept serving a stale cached build and the
+   app stopped being installable. Registers sw.js, polls it for updates and
+   reloads once when a new worker takes over. */
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+  var hadController = !!navigator.serviceWorker.controller;
+  var reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!hadController || reloading) return;   /* first install: page is already fresh */
+    reloading = true;
+    location.reload();
+  });
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js", { scope: "./" }).then(function (reg) {
+      var ping = function () { try { reg.update(); } catch (e) {} };
+      ping();
+      setInterval(ping, 60 * 60 * 1000);
+    }).catch(function () {});
+  });
+})();
 </script>
 </body>
 </html>
