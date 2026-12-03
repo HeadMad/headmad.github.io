@@ -281,6 +281,29 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
 }
 .bg-grad-btn:hover { border-color: var(--accent); }
 .bg-grad-btn.hidden { display: none; }
+/* Joined background control: swatch + opacity input fused into ONE chip */
+.bg-joined {
+  display: inline-flex; align-items: stretch; height: 28px; flex-shrink: 0;
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 5px; overflow: hidden;
+}
+.bg-joined:hover { border-color: var(--border-strong); }
+.bg-joined .bg-grad-btn.joined {
+  width: 26px; height: 100%; border: none; border-right: 1px solid var(--border);
+  border-radius: 0;
+}
+.bg-joined .bg-alpha-field {
+  display: inline-flex; align-items: center; gap: 1px; padding: 0 5px 0 4px;
+  cursor: ew-resize;
+}
+.bg-joined .bg-alpha-field input {
+  width: 34px; background: none; border: none; color: var(--text);
+  font-size: 12px; text-align: center; outline: none; -moz-appearance: textfield;
+  padding: 0 2px; user-select: text; -webkit-user-select: text;
+}
+.bg-joined .bg-alpha-field input::-webkit-outer-spin-button,
+.bg-joined .bg-alpha-field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.bg-joined .bg-alpha-field span.lbl { font-size: 10px; color: var(--text-muted); font-weight: 600; pointer-events: none; }
 
 /* ===== Color / gradient popover (Figma-style) ===== */
 #gradient-popover {
@@ -351,6 +374,13 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
   transform: translate(-50%, -50%); cursor: ew-resize; padding: 0; z-index: 2;
 }
 .grad-stop.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 1px 3px rgba(0,0,0,0.55); }
+/* a stop with its own alpha < 1: a checkerboard shows through the dot */
+.grad-stop.semi {
+  background-image:
+    linear-gradient(135deg, transparent 45%, rgba(255,255,255,0.9) 45%, rgba(255,255,255,0.9) 55%, transparent 55%),
+    conic-gradient(#bbb 0 25%, #fff 0 50%, #bbb 0 75%, #fff 0) !important;
+  background-size: 100% 100%, 8px 8px !important;
+}
 
 /* ===== On-canvas gradient ruler (Figma-style overlay) ===== */
 #gradient-ruler { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; z-index: 120; }
@@ -909,6 +939,9 @@ select.ly-input { cursor: pointer; }
       <button class="tb-btn" id="btn-reset-transform" title="Reset transformation (rotation, flips, natural size)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v5h-5"/></svg>
       </button>
+      <button class="tb-btn hidden" id="btn-merge" title="Merge selection into one layer (Ctrl+M)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="11" height="11" rx="2"/><rect x="10" y="10" width="11" height="11" rx="2"/></svg>
+      </button>
 
       <!-- Multi-selection alignment, in THREE groups: horizontal align,
            vertical align, smart distribute (spread axis or full grid). -->
@@ -996,21 +1029,15 @@ select.ly-input { cursor: pointer; }
       </span>
       <!-- visual separation: canvas SIZE | canvas BACKGROUND -->
       <div class="tb-divider"></div>
-      <!-- Canvas background: ONE swatch button — solid color or gradient
-           preview. Pattern tiles bake the background into their tile too. -->
-      <label class="bg-color-btn small layout-only" title="Canvas background color" id="bg-pick-label">
-        <input type="color" id="canvas-bg-pick" value="#ffffff">
-      </label>
-      <button class="bg-grad-btn" id="btn-bg-gradient" title="Canvas background — color or gradient"></button>
-      <div class="tb-field" title="Background opacity — 0% is fully transparent">
-        <span class="lbl">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2.5"/>
-            <path d="M3 13l10 -10"/><path d="M9 21l12 -12"/><path d="M15 21l6 -6"/>
-          </svg>
-        </span>
-        <input type="text" inputmode="decimal" autocomplete="off" id="input-canvas-bg-alpha" value="100" min="0" max="100">
-        <span class="lbl">%</span>
+      <!-- Canvas background: ONE joined control — a swatch (solid color or
+           gradient preview) with the OPACITY input attached to its right.
+           Pattern tiles bake the background into their tile too. -->
+      <div class="bg-joined" title="Canvas background — color or gradient">
+        <button class="bg-grad-btn joined" id="btn-bg-gradient" aria-label="Canvas background — color or gradient"></button>
+        <div class="bg-alpha-field" title="Background opacity — 0% is fully transparent">
+          <input type="text" inputmode="decimal" autocomplete="off" id="input-canvas-bg-alpha" value="100" min="0" max="100">
+          <span class="lbl">%</span>
+        </div>
       </div>
     </div>
 
@@ -1094,6 +1121,10 @@ select.ly-input { cursor: pointer; }
           <div class="sc-row"><span>Undo</span><span class="kbd">Ctrl+Z</span></div>
           <div class="sc-row"><span>Redo</span><span class="kbd">Ctrl+Y / Ctrl+Shift+Z</span></div>
           <div class="sc-row"><span>Duplicate</span><span class="kbd">Ctrl+D</span></div>
+          <div class="sc-row"><span>Copy selection</span><span class="kbd">Ctrl+C</span></div>
+          <div class="sc-row"><span>Paste as layers (sizes &amp; gaps as copied)</span><span class="kbd">Ctrl+V</span></div>
+          <div class="sc-row"><span>Paste merged image (reset — original size)</span><span class="kbd">Ctrl+Shift+V</span></div>
+          <div class="sc-row"><span>Merge selection into one layer</span><span class="kbd">Ctrl+M</span></div>
           <div class="sc-row"><span>Delete selection</span><span class="kbd">Del / Backspace</span></div>
           <div class="sc-row"><span>Select all layers</span><span class="kbd">Ctrl+A</span></div>
           <div class="sc-row"><span>Deselect / close menus</span><span class="kbd">Esc</span></div>
@@ -1347,6 +1378,10 @@ select.ly-input { cursor: pointer; }
     <div class="menu-item" data-ctx="bottom"><span class="menu-label">Send to bottom</span><span class="shortcut">Ctrl+[</span></div>
     <div class="menu-divider"></div>
     <div class="menu-item" data-ctx="duplicate"><span class="menu-label">Duplicate</span><span class="shortcut">Ctrl+D</span></div>
+    <div class="menu-item" data-ctx="copy"><span class="menu-label">Copy</span><span class="shortcut">Ctrl+C</span></div>
+    <div class="menu-item" data-ctx="paste-layers"><span class="menu-label">Paste as layers</span><span class="shortcut">Ctrl+V</span></div>
+    <div class="menu-item" data-ctx="paste-merged"><span class="menu-label">Paste merged image</span><span class="shortcut">Ctrl+Shift+V</span></div>
+    <div class="menu-item" data-ctx="merge"><span class="menu-label">Merge into one layer</span><span class="shortcut">Ctrl+M</span></div>
     <div class="menu-item" data-ctx="delete"><span class="menu-label">Delete</span><span class="shortcut">Del</span></div>
   </div>
 
@@ -1439,7 +1474,7 @@ select.ly-input { cursor: pointer; }
     <span id="status-grid" class="hidden">Grid: <b id="status-grid-val">50×50</b></span>
     <span id="status-snap" class="hidden">Snap: <b>on</b></span>
     <span id="status-selection"></span>
-    <span class="hint">Space+drag — pan · Ctrl+wheel — zoom · Ctrl+0 — fit · Ctrl+1 — 100% · Ctrl+&quot; — view · Alt — no snap · from center · Alt+drag — clone · [ / ] — z-order · Del — delete · Ctrl+D — duplicate · Ctrl+A — select all · Drag from rulers — guides</span>
+    <span class="hint">Space+drag — pan · Ctrl+wheel — zoom · Ctrl+0 — fit · Ctrl+1 — 100% · Ctrl+&quot; — view · Alt — no snap · from center · Alt+drag — clone · [ / ] — z-order · Del — delete · Ctrl+C — copy · Ctrl+V — paste layers · Ctrl+Shift+V — paste merged · Ctrl+M — merge · Ctrl+D — duplicate · Ctrl+A — select all · Drag from rulers — guides</span>
   </div>
 </div>
 
@@ -1501,7 +1536,7 @@ const dom = {
   sideTitle: $("side-title"), sideCount: $("side-count"),
   btnNewBoard: $("btn-new-board"), boardList: $("board-list"),
   btnLock: $("btn-lock"), inputCanvasW: $("input-canvas-w"), inputCanvasH: $("input-canvas-h"),
-  btnCanvasLock: $("btn-canvas-lock"), bgPick: $("canvas-bg-pick"), inputBgAlpha: $("input-canvas-bg-alpha"),
+  btnCanvasLock: $("btn-canvas-lock"), inputBgAlpha: $("input-canvas-bg-alpha"),
   gradientPopover: $("gradient-popover"), btnBgGradient: $("btn-bg-gradient"),
   tabsBar: $("tabs-bar"), layerControls: $("layer-controls"),
   layerControlsDivider: $("layer-controls-divider"), layerProps: $("layer-props"),
@@ -1578,7 +1613,7 @@ function normalizeBgGradient(g) {
   if (!g || typeof g !== "object") return null;
   const type = g.type === "radial" ? "radial" : (g.type === "angular" ? "angular" : "linear");
   let stops = Array.isArray(g.stops) ? g.stops.filter(s => s && typeof s.pos === "number" && isFinite(s.pos)) : [];
-  stops = stops.map(s => ({ pos: clamp(s.pos, 0, 1), color: /^#?([0-9a-f]{6})$/i.test(s.color || "") ? s.color : "#ffffff" }));
+  stops = stops.map(s => ({ pos: clamp(s.pos, 0, 1), color: /^#?([0-9a-f]{6})$/i.test(s.color || "") ? s.color : "#ffffff", a: stopAlpha(s) }));
   if (stops.length < 2) return null;
   stops.sort((a, b) => a.pos - b.pos);
   // first at 0, last at 1 — the bar and the canvas agree on the extent
@@ -1590,6 +1625,12 @@ function normalizeBgGradient(g) {
     p0 = pts.p0; p1 = pts.p1;
   }
   return { type, p0, p1, stops };
+}
+/* A stop's OWN opacity, 0..1 (absent/legacy = fully opaque). Kept per stop —
+   one gradient can fade from an opaque end to a transparent one; the page's
+   bgAlpha (top bar) multiplies ON TOP of it as the whole-background alpha. */
+function stopAlpha(s) {
+  return s && typeof s.a === "number" && isFinite(s.a) ? clamp(s.a, 0, 1) : 1;
 }
 function defaultBgGradient() {
   const pts = angleToPoints(90);
@@ -1614,7 +1655,7 @@ function bgFillStyle(c, ab, w, h, alpha) {
   } else {
     grad = c.createLinearGradient(g.p0.x * w, g.p0.y * h, g.p1.x * w, g.p1.y * h);
   }
-  g.stops.forEach(s => grad.addColorStop(s.pos, hexToRgba(s.color, alpha)));
+  g.stops.forEach(s => grad.addColorStop(s.pos, hexToRgba(s.color, alpha * stopAlpha(s))));
   return grad;
 }
 /* Paint an ANGULAR (conic) gradient: many thin wedges around p0, colored by
@@ -1625,7 +1666,7 @@ function paintAngular(c, w, h, spec) {
   const a0 = Math.atan2(g.p1.y - g.p0.y, g.p1.x - g.p0.x);   // stop 0 direction
   const R = Math.hypot(w, h);                                 // covers any corner
   const N = 360;                                              // 1° wedges: smooth enough
-  const colAt = (t) => hexToRgba(colorAtPos(g, ((t % 1) + 1) % 1), alpha);
+  const colAt = (t) => hexToRgba(colorAtPos(g, ((t % 1) + 1) % 1), alpha * alphaAtPos(g, ((t % 1) + 1) % 1));
   for (let i = 0; i < N; i++) {
     const t0 = i / N, t1 = (i + 1) / N;
     c.beginPath();
@@ -1636,6 +1677,20 @@ function paintAngular(c, w, h, spec) {
     c.fill();
   }
 }
+/* Interpolated stop ALPHA at position p (0..1) — linear between neighboring
+   stops, exactly like colorAtPos does for the color channels. */
+function alphaAtPos(g, p) {
+  const st = g.stops;
+  if (p <= st[0].pos) return stopAlpha(st[0]);
+  if (p >= st[st.length - 1].pos) return stopAlpha(st[st.length - 1]);
+  for (let i = 0; i < st.length - 1; i++) {
+    if (p >= st[i].pos && p <= st[i + 1].pos) {
+      const t = st[i + 1].pos === st[i].pos ? 0 : (p - st[i].pos) / (st[i + 1].pos - st[i].pos);
+      return stopAlpha(st[i]) + (stopAlpha(st[i + 1]) - stopAlpha(st[i])) * t;
+    }
+  }
+  return stopAlpha(st[st.length - 1]);
+}
 /* Fill helper used by renderMain/bakeTile: understands the angular spec. */
 function paintBackground(c, ab, w, h, alpha) {
   const fs = bgFillStyle(c, ab, w, h, alpha);
@@ -1645,7 +1700,10 @@ function paintBackground(c, ab, w, h, alpha) {
 /* A small live preview of the gradient for the toolbar swatch / popovers. */
 function bgGradientCss(g) {
   const n = normalizeBgGradient(g); if (!n) return "linear-gradient(90deg, #0d99ff, #ffffff)";
-  const stops = n.stops.map(s => s.color + " " + Math.round(s.pos * 100) + "%").join(", ");
+  const stops = n.stops.map(s => {
+    const a = stopAlpha(s);
+    return (a >= 1 ? s.color : hexToRgba(s.color, a)) + " " + Math.round(s.pos * 100) + "%";
+  }).join(", ");
   if (n.type === "angular") {
     // CSS conic: 0% stop at the p0->p1 direction (canvas paints the same)
     const a = Math.round(pointsToAngle(n.p0, n.p1));
@@ -2346,7 +2404,7 @@ const History = (() => {
 function checkpointOnce(it) {
   if (it && !it.checkpointed) { History.checkpoint(); it.checkpointed = true; }
 }
-function gcAssets() { AssetManager.gc(History.assetIds()); }
+function gcAssets() { AssetManager.gc(new Set([...History.assetIds(), ...copyBufferAssetIds()])); }
 
 /* ============================== PROJECTS ==============================
    One TAB = one project: its own patterns + layouts, its own file name,
@@ -2834,6 +2892,168 @@ function deleteSelected() {
   state.selectedLayerIds = []; state.lastClickedLayerId = null;
   gcAssets();
   refreshAfterStructureChange();
+}
+/* Ctrl+C: ONE copy for everything. The selection goes into TWO buffers:
+   - the OS clipboard as ONE merged PNG at ORIGINAL image sizes (paste into
+     any other app);
+   - an internal structural buffer of raw copy-time clones (sizes and gaps
+     exactly as on the canvas when copied) + the same original-size merged
+     canvas with the selection's copy-time world box.
+   Ctrl+V pastes the real layers back; Ctrl+Shift+V pastes ONE merged image
+   layer, sized to the copy-time box (its asset is full original resolution —
+   reset brings it to the original size). The clipboard signature remembers
+   OUR blob so a paste into the app knows which one it is. */
+let _copyToastTimer = null;
+function copyToast(msg, ms) {
+  let el = document.getElementById("copy-toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "copy-toast";
+    // theme vars of the app itself — the old #222 fallback collided with the
+    // light theme's #222 text and the toast showed up as an empty pill
+    el.style.cssText = "position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:4000;"
+      + "background:var(--bg-tab-active,#2c2c2c);color:var(--text-bright,#fff);font-size:12px;padding:7px 14px;"
+      + "border-radius:6px;border:1px solid var(--border-strong,#555);box-shadow:0 4px 14px rgba(0,0,0,.4);"
+      + "pointer-events:none;opacity:0;transition:opacity .15s;white-space:nowrap";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = "1";
+  clearTimeout(_copyToastTimer);
+  _copyToastTimer = setTimeout(() => { el.style.opacity = "0"; }, ms || 1600);
+}
+const _copyBuffer = { spans: null, merged: null, sig: null };   // structural copy (Ctrl+C)
+let _pasteFallbackTimer = null;   // keydown->no paste event -> paste directly
+// ClipboardEvent has NO shiftKey (it is not a KeyboardEvent) — the paste
+// handler reads the modifier from the PRECEDING keydown, valid 500ms
+let _pasteKeyShift = null;
+function copyBufferAssetIds() {
+  const s = new Set();
+  (_copyBuffer.spans || []).forEach(sp => sp.clones.forEach(c => { if (c.assetId) s.add(c.assetId); }));
+  return s;
+}
+async function copySelectionToClipboard() {
+  if (!state.selectedLayerIds.length) return;
+  const ab = getActiveArtboard(); if (!ab) return;
+  // structural clones + original-size merged canvas FIRST (synchronous, from live state)
+  _copyBuffer.spans = Renderer.rawCopySpans(ab, state.selectedLayerIds);
+  _copyBuffer.merged = Renderer.mergedCopy(ab, state.selectedLayerIds);
+  _copyBuffer.sig = null;
+  const res = await Renderer.copySelectionPNG();
+  _copyBuffer.sig = res.ok ? res.sig : null;
+  const n = _copyBuffer.spans.length;
+  copyToast(!res.ok
+    ? "Clipboard is blocked — copy kept for Ctrl+V inside the app"
+    : n > 1 ? `Copied ${n} layers — Ctrl+V pastes as layers, Ctrl+Shift+V merged`
+    : "Copied — Ctrl+V pastes as a layer, Ctrl+Shift+V merged",
+    res.ok ? (n > 1 ? 2600 : 2000) : 2600);
+}
+/* One merged PNG layer (Ctrl+Shift+V after our Ctrl+C). The asset is the
+   ORIGINAL-resolution merged canvas, but the layer starts at the copy-time
+   box (the look when copied) — reset transform then grows it to the full
+   original size. */
+async function pasteMergedFromBuffer() {
+  const ab = getActiveArtboard();
+  if (!ab || !_copyBuffer.merged || !_copyBuffer.merged.canvas) return false;
+  const M = _copyBuffer.merged;
+  const layer = await mergedLayerFromCanvas(ab, M.canvas, M.x + 16, M.y + 16, M.w, M.h);
+  if (!layer) return false;
+  state.selectedLayerIds = [layer.id];
+  state.lastClickedLayerId = layer.id;
+  refreshAfterStructureChange();
+  return true;
+}
+/* Build ONE self-contained image layer out of a merged canvas: the asset
+   keeps the canvas's full resolution; the layer starts scaled to (w, h) —
+   the copy-time / on-canvas look — so reset restores the original size. */
+async function mergedLayerFromCanvas(ab, canvas, x, y, w, h) {
+  const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
+  if (!blob) return null;
+  try {
+    History.checkpoint();
+    const asset = await AssetManager.fromBlob(blob, "merged.png");
+    const layer = makeLayerFromAsset(ab, asset);
+    layer.name = "Merged";
+    layer.x = Math.round(x); layer.y = Math.round(y);
+    layer.width = Math.round(w); layer.height = Math.round(h);
+    const fold = selectedFolder();
+    if (fold) {
+      layer.parentId = fold.id;
+      const i = ab.layers.findIndex(x2 => x2.id === fold.id);
+      ab.layers.splice(layerSpanEnd(ab, i), 0, layer);
+    } else ab.layers.push(layer);
+    return layer;
+  } catch (err) { return null; }
+}
+/* Merge the multi-selection (or a whole group) into ONE image layer
+   (Ctrl+M). The new layer replaces the selection in place (same z-slot, the
+   old layers removed): original-resolution merged asset, scaled to the
+   selection's current on-canvas box — reset transform grows it to the full
+   original size (the largest originals involved). */
+async function mergeSelectedLayers() {
+  const ab = getActiveArtboard();
+  if (!ab || state.selectedLayerIds.length < 1) return;
+  // live span blocks of the selection — what the merge removes
+  const blocks = Renderer.copySpanBlocks(ab, state.selectedLayerIds);
+  if (!blocks.length) return;
+  const M = Renderer.mergedCopy(ab, state.selectedLayerIds);
+  if (!M || !M.canvas) return;
+  // z-slot of the TOPMOST span (the merged layer lands where the selection
+  // ended visually)
+  const topBlock = blocks[blocks.length - 1];
+  let insertAt = ab.layers.findIndex(l => l.id === topBlock[topBlock.length - 1].id) + 1;
+  const layer = await mergedLayerFromCanvas(ab, M.canvas, M.x, M.y, M.w, M.h);
+  if (!layer) return;
+  // take the layer out of its push-at-the-end slot, remove the merged
+  // originals, then insert it where the topmost span ENDED
+  ab.layers.splice(ab.layers.findIndex(l => l.id === layer.id), 1);
+  const removed = new Set(blocks.flatMap(b => b.map(l => l.id)));
+  ab.layers = ab.layers.filter(l => !removed.has(l.id));
+  insertAt -= blocks.reduce((n, b) => n + b.length, 0);   // spans below the slot shifted up
+  ab.layers.splice(Math.max(0, insertAt), 0, layer);
+  // the merged layer takes the group slot: inside the topmost span's parent
+  const topSpanTop = blocks[blocks.length - 1][0];
+  layer.parentId = topSpanTop.parentId && !removed.has(topSpanTop.parentId) ? topSpanTop.parentId : null;
+  // empty folders left behind shrink away
+  const emptyGroups = ab.layers.filter(l => isGroupLayer(l) && !ab.layers.some(c => c.parentId === l.id));
+  if (emptyGroups.length) {
+    const eg = new Set(emptyGroups.map(g => g.id));
+    ab.layers = ab.layers.filter(l => !eg.has(l.id));
+  }
+  state.selectedLayerIds = [layer.id];
+  state.lastClickedLayerId = layer.id;
+  state.groupBox = null;
+  refreshAfterStructureChange();
+}
+/* Paste the structural buffer (Ctrl+V after our Ctrl+C): spans become
+   real layers — groups with their children, pattern layers with their hidden
+   maps. Clones keep their copy-time geometry: sizes AND all gaps exactly as
+   copied. Multiple spans stay separate layers; clones that shared an asset
+   at copy time still share it (one source, many instances). */
+function pasteCopyBuffer() {
+  const ab = getActiveArtboard();
+  if (!ab || !_copyBuffer.spans || !_copyBuffer.spans.length) return false;
+  History.checkpoint();
+  const pasted = [];
+  _copyBuffer.spans.forEach(sp => {
+    const block = sp.clones.map(c => { const k = cloneLayer(c); return k; });
+    const map = new Map(sp.clones.map((c, i) => [c.id, block[i]]));
+    block.forEach(c => {
+      if (c.parentId && map.has(c.parentId)) c.parentId = map.get(c.parentId).id;   // stay inside the pasted subtree
+      c.locked = false; c.x += 16; c.y += 16;
+    });
+    ab.layers.push(...block);
+    pasted.push(...block);
+  });
+  if (pasted.length) {
+    state.selectedLayerIds = pasted.filter(c => !c.parentId || !pasted.some(p => p.id === c.parentId)).map(c => c.id);
+    state.lastClickedLayerId = state.selectedLayerIds[state.selectedLayerIds.length - 1] || null;
+    // pasted groups re-fit their frames around their children
+    const gs = pasted.filter(c => isGroupLayer(c));
+    gs.forEach(g => syncGroupFrame(ab, g, false));
+  }
+  refreshAfterStructureChange();
+  return true;
 }
 /* Pattern layers own a hidden-particle map — a copy must not share it. */
 function cloneLayer(l) {
@@ -4005,7 +4225,215 @@ const Renderer = (() => {
     }, "image/png");
   }
 
-  return { renderMain, renderPreview, bakeTile, exportPNG, tilesForLayer, patternThumbURL, fillTileRange, fillFrameOf, renderGhost, bakeWidthFor, getBaked };
+  /* ===== Copy the SELECTED layers to the clipboard as PNG(s) =====
+     The copy is ALWAYS at ORIGINAL image sizes — the canvas look is
+     recoverable by resizing, but pixels lost to downscaling are not.
+     - ONE layer: drawn at its asset's own pixel size (the pristine original).
+     - Several layers / a group: the layer whose scale is CLOSEST to 1 (the
+       least resized one) is the ANCHOR; the composition scales by 1/ratio so
+       the anchor lands exactly on its original, capped at 1/maxRatio so NO
+       layer ever exceeds its own original (when the cap binds, the most-
+       upscaled layer is the one that lands on its original). Layer CENTERS —
+       and with them every GAP between layers — scale by the same factor
+       around the selection's center: the copy is the composition as a whole,
+       not original-sized islands keeping their shrunken canvas distances.
+     Pattern layers have no pixel original (their tile re-bakes at any size):
+     they never act as anchor/cap, but their tile box scales with the
+     composition like every other layer.
+     This original-size PNG is only the OS-clipboard half of a copy now; the
+     structure half — raw, copy-time clones — lives in the internal buffer
+     (rawCopySpans) and pastes back as real layers (Ctrl+Shift+V). */
+
+  // a layer's on-canvas scale vs its asset's own pixel size (0 = unmeasurable)
+  function layerRatioOf(l) {
+    if (l.kind === "pattern") return 0;
+    const a = AssetManager.get(l.assetId);
+    if (!a || !a.width || !a.height) return 0;
+    return Math.sqrt((l.width / a.width) * (l.height / a.height));
+  }
+  function originalSizeOf(l) {
+    if (l.kind === "pattern") return null;
+    const a = AssetManager.get(l.assetId);
+    return a && a.width && a.height ? { w: a.width, h: a.height } : null;
+  }
+  // top-level selected subtrees: a selected group takes its whole span, a
+  // selected child inside it is not taken twice
+  function selectedCopySpans(ab, ids) {
+    const selSet = new Set(ids);
+    const spans = [];
+    ab.layers.forEach(l => {
+      if (!selSet.has(l.id)) return;
+      if (l.parentId && ancestorIds(ab, l).some(id => selSet.has(id))) return;
+      const idx = ab.layers.findIndex(x => x.id === l.id);
+      const end = layerSpanEnd(ab, idx);
+      spans.push({ top: l, block: ab.layers.slice(idx, end) });
+    });
+    return spans;
+  }
+  function spanLeaves(ab, span) {
+    return span.block.filter(c => c.type !== "group" && effectiveVisible(ab, c));
+  }
+  /* The unit's transform: one common factor (null = single measurable layer,
+     which simply swaps to its exact original in place) + the center every
+     geometry scales around. */
+  function unitTransformParams(ab, leaves) {
+    const measured = leaves.filter(l => layerRatioOf(l) > 0);
+    let factor = null;
+    if (measured.length >= 2) {
+      let anchor = measured[0], best = Infinity;
+      measured.forEach(l => {
+        const d = Math.abs(Math.log(layerRatioOf(l)));   // log: 2x and 0.5x are equally far
+        if (d < best) { best = d; anchor = l; }
+      });
+      let maxRatio = 0;
+      measured.forEach(l => { maxRatio = Math.max(maxRatio, layerRatioOf(l)); });
+      factor = Math.min(1 / layerRatioOf(anchor), 1 / maxRatio);
+    }
+    // the unit's center over its ORIGINAL geometry — sizes, gaps and
+    // rotations all scale around this one point
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    leaves.forEach(l => {
+      const e = rectExtentInFrame(l, { cx: 0, cy: 0, rot: 0 });
+      x0 = Math.min(x0, e.loX); y0 = Math.min(y0, e.loY);
+      x1 = Math.max(x1, e.hiX); y1 = Math.max(y1, e.hiY);
+    });
+    return { factor, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+  }
+  /* Original-size clone of one layer under a unit transform. factor set:
+     size AND center scale around (cx, cy) — the gaps scale with them.
+     factor null: a measurable layer swaps to its exact original around its
+     own center; everything else keeps its canvas geometry. */
+  function originalScaledClone(l, p, into) {
+    const s = into || { ...l };
+    let w, h;
+    if (p.factor !== null) { w = l.width * p.factor; h = l.height * p.factor; }
+    else {
+      const o = originalSizeOf(l);
+      w = o ? o.w : l.width; h = o ? o.h : l.height;
+    }
+    s.width = w; s.height = h;
+    if (p.factor !== null) {
+      s.x = p.cx + ((l.x + l.width / 2) - p.cx) * p.factor - w / 2;
+      s.y = p.cy + ((l.y + l.height / 2) - p.cy) * p.factor - h / 2;
+    } else {
+      s.x = l.x + (l.width - w) / 2;
+      s.y = l.y + (l.height - h) / 2;
+    }
+    return s;
+  }
+  /* Paint clones onto a tight transparent canvas at true resolution
+     (rotation, flips, per-layer opacity — a 50%-opaque layer stays 50%).
+     Pattern layers draw with their SCALED tile box; the tile range is
+     computed against the COPY's world rect, not the artboard's, so a pattern
+     spreading past the artboard edge is not clipped in the copy. */
+  function clonesToCanvas(ab, clones) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    clones.forEach(l => {
+      const e = rectExtentInFrame(l, { cx: 0, cy: 0, rot: 0 });
+      x0 = Math.min(x0, e.loX); y0 = Math.min(y0, e.loY);
+      x1 = Math.max(x1, e.hiX); y1 = Math.max(y1, e.hiY);
+    });
+    const px = Math.max(1, Math.round(x1 - x0)), py = Math.max(1, Math.round(y1 - y0));
+    // cap: 16M px like the backing store — a giant selection still copies
+    const k = Math.min(1, Math.sqrt(16_000_000 / (px * py)));
+    const off = document.createElement("canvas");
+    off.width = Math.max(1, Math.round(px * k)); off.height = Math.max(1, Math.round(py * k));
+    const c = off.getContext("2d");
+    c.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+    syncPatternLayers(ab);
+    // the pattern tile range must cover the copy's world rect [x0..x1, y0..y1]
+    const E = Math.max(0, Math.ceil(-x0), Math.ceil(-y0));
+    const shimAb = { canvasSize: { width: Math.max(0, Math.ceil(x1)), height: Math.max(0, Math.ceil(y1)) } };
+    const byId = new Map(clones.map(s => [s.id, s]));
+    for (const l of ab.layers) {              // artboard order = z-order
+      const cl = byId.get(l.id); if (!cl) continue;
+      if (l.kind === "pattern") { drawPatternFill(c, shimAb, cl, { scale: k, ext: E }); continue; }
+      const asset = AssetManager.get(l.assetId);
+      if (!asset) continue;
+      drawLayerOn(c, cl, asset, 0, 0, 1);
+    }
+    return off;
+  }
+  // ONE merged PNG of the whole selection (Ctrl+C)
+  function selectionCopyCanvas(ab, ids) {
+    const spans = selectedCopySpans(ab, ids);
+    const leaves = spans.flatMap(s => spanLeaves(ab, s));
+    if (!leaves.length) return null;
+    const p = unitTransformParams(ab, leaves);
+    return clonesToCanvas(ab, leaves.map(l => originalScaledClone(l, p)));
+  }
+  // one PNG per top-level layer/group (Ctrl+Shift+C); a group = ONE PNG
+  function selectionCopyCanvases(ab, ids) {
+    const out = [];
+    selectedCopySpans(ab, ids).forEach(s => {
+      const leaves = spanLeaves(ab, s);
+      if (!leaves.length) return;
+      const p = unitTransformParams(ab, leaves);
+      out.push(clonesToCanvas(ab, leaves.map(l => originalScaledClone(l, p))));
+    });
+    return out;
+  }
+  /* Full-structure RAW clones for the INTERNAL copy buffer: no unit
+     transform — every layer keeps its copy-time on-canvas geometry. Paste
+     (Ctrl+Shift+V) then reproduces sizes AND all gaps exactly as they were
+     when copied; originals stay available through the OS-clipboard PNG. */
+  function rawCopySpans(ab, ids) {
+    const out = [];
+    selectedCopySpans(ab, ids).forEach(s => {
+      if (!spanLeaves(ab, s).length) return;
+      const map = new Map();
+      const clones = s.block.map(x => { const c = cloneLayer(x); map.set(x.id, c); return c; });
+      clones.forEach(c => { if (c.parentId && map.has(c.parentId)) c.parentId = map.get(c.parentId).id; });
+      out.push({ top: s.top, clones });
+    });
+    return out;
+  }
+  /* ONE merged canvas at ORIGINAL image sizes — the very PNG that goes to
+     the OS clipboard — plus the selection's COPY-TIME world box. Ctrl+Shift+V
+     pastes it as a single image layer sized to the copy-time box; the asset
+     itself keeps full original resolution (reset -> original sizes). */
+  function mergedCopy(ab, ids) {
+    const leaves = selectedCopySpans(ab, ids).flatMap(s => spanLeaves(ab, s));
+    if (!leaves.length) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    leaves.forEach(l => {
+      const e = rectExtentInFrame(l, { cx: 0, cy: 0, rot: 0 });
+      x0 = Math.min(x0, e.loX); y0 = Math.min(y0, e.loY);
+      x1 = Math.max(x1, e.hiX); y1 = Math.max(y1, e.hiY);
+    });
+    return { canvas: selectionCopyCanvas(ab, ids), x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  // live span blocks of the selection (merge: which layers to remove)
+  function copySpanBlocks(ab, ids) { return selectedCopySpans(ab, ids).map(s => s.block); }
+  // fingerprint of a blob (size + first bytes) — recognizes OUR clipboard
+  // content in the paste event, even among other PNGs
+  async function blobSig(blob) {
+    try {
+      const head = new Uint8Array(await blob.slice(0, 128).arrayBuffer());
+      return { size: blob.size, head };
+    } catch (err) { return null; }
+  }
+  // Ctrl+C always writes ONE merged PNG (Ctrl+Shift+V pastes the structure
+  // from the internal buffer, not from the clipboard)
+  async function copySelectionPNG() {
+    const ab = getActiveArtboard();
+    if (!ab || !state.selectedLayerIds.length) return { ok: false, sig: null };
+    const cvn = selectionCopyCanvas(ab, state.selectedLayerIds);
+    if (!cvn || !navigator.clipboard || typeof ClipboardItem === "undefined") return { ok: false, sig: null };
+    const b = await new Promise((res) => cvn.toBlob(res, "image/png"));
+    if (!b) return { ok: false, sig: null };
+    const sig = await blobSig(b);
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": b })]);
+      return { ok: true, sig };
+    } catch (err) {
+      return { ok: false, sig: null };   // document not focused / permission denied
+    }
+  }
+
+  return { renderMain, renderPreview, bakeTile, exportPNG, tilesForLayer, patternThumbURL, fillTileRange, fillFrameOf, renderGhost, bakeWidthFor, getBaked, copySelectionPNG, selectionCopyCanvas, selectionCopyCanvases, rawCopySpans, mergedCopy, copySpanBlocks, blobSig };
 })();
 
 /* =====================================================================
@@ -4421,9 +4849,21 @@ function pickPatternLayerAt(world, opts = {}) {
    frame. Topmost pattern layer (fill) wins; within it the top element layer
    and the front tile win. Extracted (hidden) instances are not pickable.
    All geometry goes through Renderer.fillFrameOf — the exact transform the
-   fill draws with (scale, rotation AND flips of the pattern layer). */
+   fill draws with (scale, rotation AND flips of the pattern layer).
+   Picking is limited to the LAYOUT's canvas rect: the wallpaper physically
+   spreads past the artboard edge, but out there it is not VISIBLE (the
+   artboard bitmap clips it) — so clicking outside must never grab or
+   marquee-select particles. */
+function particleWithinCanvas(ab, cx, cy, w, h) {
+  // the instance's AABB must intersect the artboard's canvas rect
+  return cx + w / 2 > 0 && cx - w / 2 < ab.canvasSize.width
+    && cy + h / 2 > 0 && cy - h / 2 < ab.canvasSize.height;
+}
 function pickParticleAt(world) {
   const ab = getActiveArtboard(); if (!isLayout(ab)) return null;
+  // a click OUTSIDE the canvas never grabs anything, even on a particle that
+  // straddles the edge (out there the wallpaper is not visible)
+  if (world.x < 0 || world.y < 0 || world.x > ab.canvasSize.width || world.y > ab.canvasSize.height) return null;
   for (let k = ab.layers.length - 1; k >= 0; k--) {
     const pl = ab.layers[k];
     if (pl.kind !== "pattern" || !effectiveVisible(ab, pl) || effectivelyLocked(ab, pl)) continue;
@@ -4449,7 +4889,8 @@ function pickParticleAt(world) {
           const rr = degToRad(t.rot), tc = Math.cos(rr), ts = Math.sin(rr);
           const dx = world.x - t.cx, dy = world.y - t.cy;
           const lx = dx * tc + dy * ts, ly = -dx * ts + dy * tc;
-          if (Math.abs(lx) <= t.w / 2 && Math.abs(ly) <= t.h / 2) return { pLayer: pl, layer: l, i, j };
+          if (Math.abs(lx) <= t.w / 2 && Math.abs(ly) <= t.h / 2
+            && particleWithinCanvas(ab, t.cx, t.cy, t.w, t.h)) return { pLayer: pl, layer: l, i, j };
         }
       }
     }
@@ -4477,6 +4918,7 @@ function particlesInRect(rx, ry, rw, rh) {
         for (let j = range.j0; j <= range.j1; j++) {
           if (hidden[particleKey(l.id, i, j)]) continue;
           const t = F.instanceOf(l, i, j);
+          if (!particleWithinCanvas(ab, t.cx, t.cy, t.w, t.h)) continue;   // outside the canvas -> not selectable
           if (rectIntersects(t.cx - hw, t.cy - hh, hw * 2, hh * 2, rx, ry, rw, rh)) out.push({ pLayer: pl, layer: l, i, j });
         }
       }
@@ -6162,15 +6604,13 @@ function updateToolbar() {
   if (showCanvasProps) {
     if (document.activeElement !== dom.inputCanvasW) dom.inputCanvasW.value = ab.canvasSize.width;
     if (document.activeElement !== dom.inputCanvasH) dom.inputCanvasH.value = ab.canvasSize.height;
-    dom.bgPick.value = ab.backgroundColor || "#ffffff";
     if (document.activeElement !== dom.inputBgAlpha) {
       dom.inputBgAlpha.value = typeof ab.bgAlpha === "number" ? Math.round(ab.bgAlpha) : 100;
     }
-    // ONE swatch on EVERY artboard: solid color OR live gradient preview
+    // the joined control's swatch: solid color OR live gradient preview
     // (pattern tiles bake the background into their seamless tile).
     const isGrad = ab.bgType === "gradient" && !!normalizeBgGradient(ab.bgGradient);
     dom.btnBgGradient.classList.remove("hidden");
-    dom.bgPick.parentElement.classList.add("hidden");   // the swatch replaces the old color input everywhere
     dom.btnBgGradient.style.background = isGrad
       ? bgGradientCss(ab.bgGradient)
       : (ab.backgroundColor || "#ffffff");
@@ -6188,6 +6628,11 @@ function updateToolbar() {
   $("btn-reset-transform").disabled = !hasSel;
   $("btn-duplicate").disabled = !hasSel;
   $("btn-delete").disabled = !hasSel && !guideSel;
+  // merge: a multi-selection, or a single selected group with 2+ layers inside
+  const mergeable = sel.length > 1 || (sel.length === 1 && isGroupLayer(sel[0]) && sel[0].id
+    && ab.layers.filter(l => l.parentId === sel[0].id || (l.id === sel[0].id)).length > 1
+    && flattenForTransform([sel[0].id]).filter(l => !isGroupLayer(l) && effectiveVisible(ab, l)).length > 1);
+  $("btn-merge").classList.toggle("hidden", !mergeable);
   dom.btnTrash.classList.toggle("hidden", !hasSel);
   dom.btnLock.classList.toggle("active", state.proportionalLock);
   if (hasSel) {   // group hide/lock icons mirror the "all on" state of the selection
@@ -6323,14 +6768,12 @@ function applyViewUI() {
   if (ab) {
     if (document.activeElement !== dom.inputCanvasW) dom.inputCanvasW.value = ab.canvasSize.width;
     if (document.activeElement !== dom.inputCanvasH) dom.inputCanvasH.value = ab.canvasSize.height;
-    dom.bgPick.value = ab.backgroundColor || "#ffffff";
     if (document.activeElement !== dom.inputBgAlpha) {
       dom.inputBgAlpha.value = typeof ab.bgAlpha === "number" ? Math.round(ab.bgAlpha) : 100;
     }
     // the View popover keeps the swatch in step with the active page
     const isGrad = ab.bgType === "gradient" && !!normalizeBgGradient(ab.bgGradient);
     dom.btnBgGradient.classList.remove("hidden");
-    dom.bgPick.parentElement.classList.add("hidden");
     dom.btnBgGradient.style.background = isGrad
       ? bgGradientCss(ab.bgGradient)
       : (ab.backgroundColor || "#ffffff");
@@ -7035,6 +7478,10 @@ function handleContextAction(action) {
   else if (action === "backward") sendBackward();
   else if (action === "bottom") sendToBack();
   else if (action === "duplicate") duplicateSelected();
+  else if (action === "copy") copySelectionToClipboard();
+  else if (action === "paste-layers") { if (_copyBuffer.spans && _copyBuffer.spans.length) pasteCopyBuffer(); else if (_copyBuffer.merged) pasteMergedFromBuffer(); }   // separate layers / groups
+  else if (action === "paste-merged") { if (_copyBuffer.merged) pasteMergedFromBuffer(); else if (_copyBuffer.spans && _copyBuffer.spans.length) pasteCopyBuffer(); }
+  else if (action === "merge") mergeSelectedLayers();   // one image layer, reset -> original size
   else if (action === "delete") deleteSelected();
   else if (action === "group") groupSelected();
   else if (action === "ungroup") ungroupSelected();
@@ -7098,9 +7545,11 @@ const GradientUI = (() => {
   /* the color the picker edits NOW: solid bg, or the selected stop */
   function currentColor(ab) {
     const g = grad();
-    if (!g) return { hex: ab.backgroundColor || "#ffffff", a: clamp((typeof ab.bgAlpha === "number" ? ab.bgAlpha : 100) / 100, 0, 1) };
+    // solid mode: the slider is hidden — the page-wide alpha is the top-bar
+    // field's business, so the picker's hsv.a stays 1 and never fights it.
+    if (!g) return { hex: ab.backgroundColor || "#ffffff", a: 1 };
     const s = g.stops[Math.min(selStop, g.stops.length - 1)];
-    return { hex: s.color, a: clamp((typeof ab.bgAlpha === "number" ? ab.bgAlpha : 100) / 100, 0, 1) };
+    return { hex: s.color, a: stopAlpha(s) };
   }
   function apply(mut, opts = {}) {
     const ab = abg(); if (!ab) return;
@@ -7137,7 +7586,9 @@ const GradientUI = (() => {
     svCursor.style.background = cur.hex;
     // hue slider
     hueThumb.style.left = (hsv.h / 360 * 100) + "%";
-    // alpha slider: transparent -> current color
+    // alpha slider: ONLY in gradient mode — it sets the SELECTED STOP's own
+    // opacity (per stop). The solid mode's page alpha lives on the TOP BAR.
+    alphaSlider.classList.toggle("hidden", !g);
     alphaSlider.style.color = cur.hex;
     alphaSlider.style.background = "linear-gradient(90deg, transparent, " + cur.hex + ")";
     alphaThumb.style.left = (hsv.a * 100) + "%";
@@ -7149,10 +7600,10 @@ const GradientUI = (() => {
     stopsEl.textContent = "";
     g.stops.forEach((s, i) => {
       const el = document.createElement("button");
-      el.className = "grad-stop" + (i === selStop ? " active" : "");
+      el.className = "grad-stop" + (i === selStop ? " active" : "") + (stopAlpha(s) < 1 ? " semi" : "");
       el.style.left = (s.pos * 100) + "%";
-      el.style.background = s.color;
-      el.title = Math.round(s.pos * 100) + "% · " + s.color + (i === 0 || i === g.stops.length - 1 ? "" : " — double-click or Delete to remove");
+      el.style.background = hexToRgba(s.color, stopAlpha(s));
+      el.title = Math.round(s.pos * 100) + "% · " + s.color + " · opacity " + Math.round(stopAlpha(s) * 100) + "%" + (i === 0 || i === g.stops.length - 1 ? "" : " — double-click or Delete to remove");
       el.addEventListener("dblclick", (e) => {
         e.preventDefault(); e.stopPropagation();
         deleteStop(i);
@@ -7222,15 +7673,18 @@ const GradientUI = (() => {
       onMove(e);   // a plain click also applies
     });
   }
-  /* write hsv back into the model (solid color or selected stop) */
+  /* write hsv back into the model (solid color or selected stop).
+     In GRADIENT mode the slider's alpha goes to the SELECTED STOP's own a —
+     bgAlpha (the whole-background opacity on the top bar) stays untouched. */
   function commitHsv() {
     const hex = hsvToHex(hsv.h, hsv.s, hsv.v);
-    const aPct = Math.round(hsv.a * 100);
     apply((ab) => {
       const g = normalizeBgGradient(ab.bgGradient);
-      if (ab.bgType === "gradient" && g) g.stops[Math.min(selStop, g.stops.length - 1)].color = hex;
-      else ab.backgroundColor = hex;
-      ab.bgGradient = g; ab.bgAlpha = aPct;
+      if (ab.bgType === "gradient" && g) {
+        const s = g.stops[Math.min(selStop, g.stops.length - 1)];
+        s.color = hex; s.a = clamp(hsv.a, 0, 1);
+      } else ab.backgroundColor = hex;
+      ab.bgGradient = g;
     });
   }
   bindSlider(sv, (e) => {
@@ -7315,10 +7769,10 @@ const GradientUI = (() => {
     const g = grad(); if (!g || e.target.classList.contains("grad-stop")) return;
     const rect = barWrap.getBoundingClientRect();
     const p = clamp((e.clientX - rect.left) / rect.width, 0, 1);
-    const col = colorAtPos(g, p);
+    const col = colorAtPos(g, p), a = alphaAtPos(g, p);
     apply((ab) => {
       const g2 = normalizeBgGradient(ab.bgGradient); if (!g2) return;
-      g2.stops.push({ pos: p, color: col }); g2.stops.sort((a, b) => a.pos - b.pos); ab.bgGradient = g2;
+      g2.stops.push({ pos: p, color: col, a }); g2.stops.sort((a, b) => a.pos - b.pos); ab.bgGradient = g2;
     });
     const after = grad();
     selStop = Math.max(0, after.stops.findIndex(s => s.pos >= p));
@@ -7744,6 +8198,43 @@ function handleKeyDown(e) {
   if (mod && !e.shiftKey && !e.altKey && e.code === "KeyE") { e.preventDefault(); togglePreviewEditable(); return; }
   if (mod && !e.shiftKey && !e.altKey && e.code === "KeyD") { e.preventDefault(); duplicateSelected(); return; }
   if (mod && !e.shiftKey && !e.altKey && e.code === "KeyA") { e.preventDefault(); selectAllLayers(); return; }
+  // Ctrl+C: ONE copy — the selection goes to the OS clipboard as ONE merged
+  // PNG at original sizes AND to the internal structural buffer (copy-time
+  // geometry). Ctrl+V pastes it back as real layers; Ctrl+Shift+V merged.
+  // Only when a selection exists — a plain Ctrl+C in a text field must keep
+  // the browser's native copy.
+  if (mod && !e.altKey && e.code === "KeyC" && state.selectedLayerIds.length > 0
+    && e.target.tagName !== "INPUT" && e.target.tagName !== "TEXTAREA" && !e.target.isContentEditable) {
+    e.preventDefault();
+    copySelectionToClipboard();
+    return;
+  }
+  // Ctrl+V / Ctrl+Shift+V: paste OUR copy when there is one. The paste EVENT
+  // decides what to rebuild (it sees the OS clipboard content); the keydown
+  // only covers the case where no paste event follows (write blocked, or the
+  // browser skips the event) — then paste directly after a short wait.
+  // Text fields keep the native paste.
+  if (mod && !e.altKey && e.code === "KeyV"
+    && e.target.tagName !== "INPUT" && e.target.tagName !== "TEXTAREA" && !e.target.isContentEditable) {
+    const structural = _copyBuffer.spans && _copyBuffer.spans.length;
+    if (structural || _copyBuffer.merged) {
+      e.preventDefault();
+      clearTimeout(_pasteFallbackTimer);
+      const wantLayers = !e.shiftKey;   // Ctrl+V = layers, Ctrl+Shift+V = merged
+      _pasteKeyShift = { shift: e.shiftKey, t: performance.now() };
+      _pasteFallbackTimer = setTimeout(() => {
+        if (wantLayers) { if (structural) pasteCopyBuffer(); }
+        else if (_copyBuffer.merged) pasteMergedFromBuffer();
+      }, 120);
+    }
+  }
+  // Ctrl+M: merge the selection (multi-selection or a group) into ONE layer
+  if (mod && !e.shiftKey && !e.altKey && e.code === "KeyM"
+    && e.target.tagName !== "INPUT" && e.target.tagName !== "TEXTAREA" && !e.target.isContentEditable) {
+    e.preventDefault();
+    mergeSelectedLayers();
+    return;
+  }
   if (mod && e.altKey && !e.shiftKey && e.code === "KeyG") { e.preventDefault(); toggleSnap(); return; }
   if (mod && !e.shiftKey && !e.altKey && e.code === "Quote") { e.preventDefault(); toggleGrid(); return; }
   if (mod && !e.altKey && (e.code === "Digit0" || e.code === "Numpad0")) { e.preventDefault(); zoomToFit(); return; }        // fit to screen
@@ -7853,14 +8344,37 @@ function setupFileDrop() {
 function setupPasteListener() {
   window.addEventListener("paste", (e) => {
     const items = e.clipboardData && e.clipboardData.items; if (!items) return;
-    const files = [];
+    clearTimeout(_pasteFallbackTimer);   // a paste event came — no keydown fallback
+    // DataTransfer dies with the event: pull ALL image blobs out
+    // SYNCHRONOUSLY (before any await), then match them async
+    const blobs = [];
     for (const item of items) {
       if (item.type && item.type.startsWith("image/")) {
-        const file = item.getAsFile();
-        if (file) files.push(file);
+        const blob = item.getAsFile();
+        if (blob) blobs.push(blob);
       }
     }
-    if (files.length) { e.preventDefault(); addFiles(files); }
+    if (!blobs.length) return;
+    e.preventDefault();
+    (async () => {
+      // OUR copy: the first image blob's fingerprint matches the one stored
+      // at copy time. The shift of the PRECEDING keydown decides real layers
+      // (Ctrl+V) vs merged (Ctrl+Shift+V).
+      const sig = await Renderer.blobSig(blobs[0]);
+      if (sig && _copyBuffer.sig && sig.size === _copyBuffer.sig.size
+        && sig.head.length === _copyBuffer.sig.head.length
+        && sig.head.every((b, i) => b === _copyBuffer.sig.head[i])) {
+        const wantLayers = (_pasteKeyShift && performance.now() - _pasteKeyShift.t < 500)
+          ? !_pasteKeyShift.shift : true;
+        _pasteKeyShift = null;
+        if (wantLayers) { if (_copyBuffer.spans && _copyBuffer.spans.length) pasteCopyBuffer(); }
+        else if (_copyBuffer.merged) await pasteMergedFromBuffer();
+        else if (_copyBuffer.spans && _copyBuffer.spans.length) pasteCopyBuffer();
+        return;
+      }
+      // any other image(s) -> plain image layers, as before
+      addFiles(blobs);
+    })();
   });
 }
 
@@ -8056,6 +8570,7 @@ function wireEvents() {
   $("btn-hide").addEventListener("click", () => toggleSelectedProp("visible"));
   $("btn-lock-layer").addEventListener("click", () => toggleSelectedProp("locked"));
   $("btn-reset-transform").addEventListener("click", () => resetTransformations());
+  $("btn-merge").addEventListener("click", () => mergeSelectedLayers());
   dom.contextMenu.addEventListener("click", (e) => {
     const item = e.target.closest(".menu-item[data-ctx]"); if (!item) return;
     handleContextAction(item.dataset.ctx);
@@ -8073,18 +8588,6 @@ function wireEvents() {
   GradientUI.init();
   GradientRuler.init();
   window.addEventListener("blur", closeAllPopovers);   // popover dies with window focus
-  dom.bgPick.addEventListener("input", (e) => {
-    const ab = getActiveArtboard(); if (!ab) return;
-    History.checkpoint();
-    ab.backgroundColor = e.target.value;
-    if (ab.bgAlpha === 0) ab.bgAlpha = 100;      // picking a color makes it visible
-    // picking a solid color while a GRADIENT is on = switching back to solid
-    // (the same as clicking the first type button in the gradient editor)
-    if (ab.bgType === "gradient") { ab.bgType = "solid"; ab.bgGradient = null; GradientUI.close(); }
-    Scheduler.mark({ canvas: true, preview: true });
-    updateToolbar();
-    ProjectStorage.scheduleAutosave();
-  });
   // bg alpha field: wired in setupScrubbableInputs (bindNumberField)
   $("btn-preview").addEventListener("click", togglePreviewMode);
 
