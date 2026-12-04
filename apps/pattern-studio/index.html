@@ -12,7 +12,15 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Pattern" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Pattern Studio 12 — Patterns &amp; Layouts</title>
+<meta name="color-scheme" content="dark light" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Pattern" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Pattern Studio 12 — Patterns &amp; Layouts</title>
 <script>
 (function() {
   var t = "system";
@@ -23,7 +31,7 @@
 })();
 </script>
 <!-- JSZip (CDN). If unreachable, the embedded MiniZip fallback is used transparently. -->
-<script src="vendor/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer" onerror="window.__jszipFailed=true"></script>
+<script src="vendor/jszip.min.js"></script>
 <style>
 /* ===== THEME VARIABLES ===== */
 :root, [data-theme="dark"] {
@@ -731,6 +739,50 @@ input.scrubbable, .scrubbable { cursor: ew-resize; }
 .save-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .save-btn.primary:hover { filter: brightness(1.08); }
 
+/* ===== Export-PDF dialog ===== */
+#pdf-modal { position: fixed; inset: 0; z-index: 3000; }
+#pdf-modal.hidden { display: none; }
+.pdf-sheet { width: min(400px, calc(100vw - 32px)); }
+.pdf-body { gap: 10px; }
+.pdf-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 6px; border-bottom: 1px solid var(--border);
+}
+.pdf-check-all {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+  color: var(--text-dim); cursor: pointer; user-select: none;
+}
+.pdf-check-all input { accent-color: var(--accent); cursor: pointer; }
+.pdf-count { font-size: 11px; color: var(--text-faint); }
+.pdf-list {
+  max-height: min(44vh, 320px); overflow-y: auto; display: flex;
+  flex-direction: column; gap: 4px; padding: 2px; margin: -2px;
+}
+.pdf-row {
+  display: flex; align-items: center; gap: 8px; padding: 5px 8px;
+  border: 1px solid var(--border); border-radius: 7px; background: var(--bg-input);
+  user-select: none;
+}
+.pdf-row.dragging { opacity: 0.45; }
+.pdf-row.drop-above { box-shadow: 0 -2px 0 0 var(--accent); }
+.pdf-row.drop-below { box-shadow: 0 2px 0 0 var(--accent); }
+.pdf-row input { accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+.pdf-grip {
+  width: 18px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-faint); cursor: grab; flex-shrink: 0; border-radius: 4px;
+}
+.pdf-grip:active { cursor: grabbing; }
+.pdf-grip:hover { color: var(--text-bright); background: var(--bg-hover); }
+.pdf-grip svg { width: 12px; height: 12px; pointer-events: none; }
+.pdf-thumb {
+  width: 34px; height: 26px; object-fit: contain; border-radius: 3px; flex-shrink: 0;
+  background: repeating-conic-gradient(#8882 0 25%, #0000 0 50%) 0 0/8px 8px;   // checker
+  border: 1px solid var(--border);
+}
+.pdf-name { flex: 1; font-size: 12px; color: var(--text-bright); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdf-meta { font-size: 10.5px; color: var(--text-faint); flex-shrink: 0; font-family: ui-monospace, monospace; }
+.pdf-row input:checked ~ .pdf-name { color: var(--text-bright); }
+
 /* ===== Layout tab badge ===== */
 .tab-ic { display: inline-flex; width: 12px; height: 12px; color: var(--accent); flex-shrink: 0; }
 .tab-ic svg { width: 100%; height: 100%; }
@@ -1253,6 +1305,31 @@ select.ly-input { cursor: pointer; }
     </div>
   </div>
 
+  <!-- ===== EXPORT-PDF DIALOG: pick artboards, reorder pages by drag ===== -->
+  <div id="pdf-modal" class="hidden">
+    <div class="sc-backdrop"></div>
+    <div class="save-sheet pdf-sheet">
+      <header>
+        <span>Export PDF</span>
+        <button class="sc-close" id="btn-pdf-close" title="Close (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="save-body pdf-body">
+        <div class="pdf-toolbar">
+          <label class="pdf-check-all"><input type="checkbox" id="pdf-check-all">Select all</label>
+          <span class="pdf-count" id="pdf-count"></span>
+        </div>
+        <div class="pdf-list" id="pdf-list"></div>
+        <div class="save-hint">Checked artboards become PDF pages in this order — drag rows by the handle to reorder.</div>
+        <div class="save-actions">
+          <button class="save-btn secondary" id="btn-pdf-cancel">Cancel</button>
+          <button class="save-btn primary" id="btn-pdf-ok">Export</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== ADD-PATTERNS DIALOG (layout: pick project patterns as layers) ===== -->
   <div id="patpick-modal" class="hidden">
     <div class="sc-backdrop"></div>
@@ -1286,6 +1363,7 @@ select.ly-input { cursor: pointer; }
     <div class="menu-item" data-action="autosave" id="menu-autosave"><span class="menu-label"><span class="menu-check"></span>Autosave to browser</span></div>
     <div class="menu-divider"></div>
     <div class="menu-item" data-action="export"><span class="menu-label">Export PNG tile</span><span class="shortcut">Ctrl+Shift+E</span></div>
+    <div class="menu-item" data-action="export-pdf"><span class="menu-label">Export PDF</span></div>
   </div>
 
   <!-- ===== VIEW POPOVER ===== -->
@@ -4437,6 +4515,252 @@ const Renderer = (() => {
 })();
 
 /* =====================================================================
+   MODULE: PDFExport — a tiny no-dependency PDF writer. Every artboard
+   becomes ONE page at its exact pixel size (1 CSS px = 0.75 pt),
+   lossless: a single full-page Flate-compressed RGB bitmap + alpha
+   SMask (DeviceGray), never JPEG. Read-only export, no checkpoints.
+   ===================================================================== */
+const PDFExport = (() => {
+  const PT = 0.75;                     // 1 CSS px = 1/96 inch = 0.75 pt
+  const enc = new TextEncoder();
+
+  /* compress with the browser's native DEFLATE. CompressionStream
+     "deflate" emits the ZLIB format PDF's FlateDecode expects (2-byte
+     header + raw deflate + adler32), so no extra wrapping is needed. */
+  async function flate(buf) {
+    try {
+      const cs = new CompressionStream("deflate");
+      const stream = new Blob([buf]).stream().pipeThrough(cs);
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    } catch (e) { return null; }   // caller falls back to raw, uncompressed
+  }
+
+  /* ONE page: the artboard rendered by bakeTile at its native size.
+     The image is placed at (0,0) sized WxH POINTS, so 1 image pixel
+     maps to exactly 1 canvas pixel. */
+  async function pageFromArtboard(ab) {
+    const canvas = Renderer.bakeTile(ab, 1);
+    const W = canvas.width, H = canvas.height;
+    if (!W || !H) return null;
+    const c = canvas.getContext("2d");
+    const id = c.getImageData(0, 0, W, H).data;   // RGBA
+    const n = W * H;
+    const rgb = new Uint8Array(n * 3), alpha = new Uint8Array(n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      rgb[i * 3] = id[j]; rgb[i * 3 + 1] = id[j + 1]; rgb[i * 3 + 2] = id[j + 2];
+      alpha[i] = id[j + 3];
+    }
+    const rgbZ = await flate(rgb);
+    const aZ = await flate(alpha);
+    return { W, H, rgb: rgbZ || rgb, a: aZ || alpha, flated: !!rgbZ && !!aZ };
+  }
+
+  /* Build the whole file: one page per artboard in TAB ORDER. Object
+     numbers are planned up front so xref offsets stay simple: 1 catalog,
+     2 pages, then per page: page, content, image, smask. */
+  async function build(artboards, onProgress) {
+    const pages = [];
+    for (let i = 0; i < artboards.length; i++) {
+      const p = await pageFromArtboard(artboards[i]);
+      if (p) pages.push(p);
+      if (onProgress) onProgress(i + 1, artboards.length);
+      await new Promise(r => setTimeout(r, 0));   // keep the UI responsive
+    }
+    if (!pages.length) throw new Error("no pages");
+    const N = pages.length;
+    const pageNums = [], contentNums = [], imgNums = [], smaskNums = [];
+    for (let i = 0; i < N; i++) {
+      pageNums.push(3 + i * 4); contentNums.push(4 + i * 4);
+      imgNums.push(5 + i * 4); smaskNums.push(6 + i * 4);
+    }
+    // Each object is assembled COMPLETE (text header + binary stream +
+    // text trailer) so the xref records exactly ONE offset per object.
+    const objs = [];   // complete objects, in object-number order
+    const T = (s) => enc.encode(s);
+    const cat = (arrs) => {           // concatenate byte arrays into one
+      let len = 0; for (const a of arrs) len += a.length;
+      const out = new Uint8Array(len);
+      let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; }
+      return out;
+    };
+    objs.push(T("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"));
+    objs.push(T("2 0 obj\n<< /Type /Pages /Kids [ " + pageNums.map(n => n + " 0 R").join(" ") + " ] /Count " + N + " >>\nendobj\n"));
+    for (let i = 0; i < N; i++) {
+      const { W, H, rgb, a, flated } = pages[i];
+      const Wpt = (W * PT).toFixed(2), Hpt = (H * PT).toFixed(2);
+      const pw = pageNums[i], cn = contentNums[i], im = imgNums[i], sm = smaskNums[i];
+      // content stream: draw the image over the whole page
+      const content = "q\n" + Wpt + " 0 0 " + Hpt + " 0 0 cm\n/Im0 Do\nQ\n";
+      objs.push(T(pw + " 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 " + Wpt + " " + Hpt + " ] /Resources << /XObject << /Im0 " + im + " 0 R >> >> /Contents " + cn + " 0 R >>\nendobj\n"));
+      objs.push(T(cn + " 0 obj\n<< /Length " + content.length + " >>\nstream\n" + content + "endstream\nendobj\n"));
+      const filter = flated ? " /Filter /FlateDecode" : "";
+      objs.push(cat([T(im + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + W + " /Height " + H + " /ColorSpace /DeviceRGB /BitsPerComponent 8" + filter + " /SMask " + sm + " 0 R /Length " + rgb.length + " >>\nstream\n"), rgb, T("\nendstream\nendobj\n")]));
+      objs.push(cat([T(sm + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + W + " /Height " + H + " /ColorSpace /DeviceGray /BitsPerComponent 8" + filter + " /Length " + a.length + " >>\nstream\n"), a, T("\nendstream\nendobj\n")]));
+    }
+    // assemble: header, all objects in number order, xref, trailer.
+    // The binary comment line MUST be raw bytes (0xE2...), not TextEncoder
+    // output — UTF-8 would expand each high byte and shift every offset.
+    const header = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]);   // %PDF-1.4\n%\xE2\xE3\xCF\xD3\n
+    const chunks = [header];
+    const offsets = [];   // offsets[i] = byte offset of object (i + 1)
+    let pos = header.length;
+    for (const o of objs) { offsets.push(pos); chunks.push(o); pos += o.length; }
+    const xrefPos = pos;
+    const total = objs.length + 1;
+    let xref = "xref\n0 " + total + "\n0000000000 65535 f \n";
+    for (const off of offsets) xref += String(off).padStart(10, "0") + " 00000 n \n";
+    xref += "trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF";
+    chunks.push(T(xref));
+    return new Blob(chunks, { type: "application/pdf" });
+  }
+
+  /* ---------- Export dialog: pick artboards, reorder pages ---------- */
+  const dlg = { order: [], checked: new Set(), drag: null };
+  const PDF_LIST_ROW = "pdf-row";
+
+  function openDialog() {
+    const p = activeProject(); if (!p || !p.artboards.length) return;
+    // reset every opening: rows in TAB order, the CURRENT artboard checked
+    dlg.order = p.artboards.slice();
+    dlg.checked = new Set([p.activeId]);
+    renderDialog();
+    document.getElementById("pdf-modal").classList.remove("hidden");
+  }
+  function closeDialog() {
+    document.getElementById("pdf-modal").classList.add("hidden");
+    dlg.drag = null;
+  }
+
+  /* Rows show the page order; thumbs come from the baked tile cache. */
+  function renderDialog() {
+    const list = document.getElementById("pdf-list");
+    list.innerHTML = "";
+    dlg.order.forEach((ab, i) => {
+      const row = document.createElement("div");
+      row.className = PDF_LIST_ROW;
+      row.dataset.abId = ab.id;
+      row.draggable = true;                    // HTML5 drag: whole row or the grip
+      const grip = document.createElement("span");
+      grip.className = "pdf-grip";
+      grip.title = "Drag to reorder";
+      grip.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg>';
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = dlg.checked.has(ab.id);
+      cb.addEventListener("change", () => {
+        if (cb.checked) dlg.checked.add(ab.id); else dlg.checked.delete(ab.id);
+        updateCount();
+      });
+      const thumb = document.createElement("img");
+      thumb.className = "pdf-thumb";
+      thumb.src = Renderer.patternThumbURL(ab);   // cached bake, no re-render
+      thumb.draggable = false;
+      const name = document.createElement("span");
+      name.className = "pdf-name";
+      name.textContent = (ab.name || (ab.kind === "layout" ? "Layout" : "Pattern")) + "  \u00B7  " + ab.canvasSize.width + "\u00D7" + ab.canvasSize.height;
+      const meta = document.createElement("span");
+      meta.className = "pdf-meta";
+      meta.textContent = "page " + (i + 1);
+      row.append(grip, cb, thumb, name, meta);
+      row.addEventListener("dragstart", (e) => {
+        dlg.drag = { id: ab.id, from: i };
+        row.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", ab.id);   // Firefox requires data
+      });
+      row.addEventListener("dragend", () => {
+        row.classList.remove("dragging");
+        list.querySelectorAll(".drop-above, .drop-below").forEach(el => el.classList.remove("drop-above", "drop-below"));
+        dlg.drag = null;
+      });
+      row.addEventListener("dragover", (e) => {
+        if (!dlg.drag) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        const r = row.getBoundingClientRect();
+        const above = e.clientY < r.top + r.height / 2;
+        row.classList.toggle("drop-above", above);
+        row.classList.toggle("drop-below", !above);
+      });
+      row.addEventListener("dragleave", () => row.classList.remove("drop-above", "drop-below"));
+      row.addEventListener("drop", (e) => {
+        e.preventDefault();
+        if (!dlg.drag || dlg.drag.id === ab.id) return;
+        const r = row.getBoundingClientRect();
+        const above = e.clientY < r.top + r.height / 2;
+        let to = i + (above ? 0 : 1);
+        const from = dlg.drag.from;
+        if (from < to) to--;             // removal shifts the target left
+        const [moved] = dlg.order.splice(from, 1);
+        dlg.order.splice(to, 0, moved);
+        renderDialog();                  // re-number pages + clear highlights
+      });
+      list.appendChild(row);
+    });
+    updateCount();
+  }
+
+  function updateCount() {
+    const n = dlg.checked.size, total = dlg.order.length;
+    document.getElementById("pdf-count").textContent = n + " of " + total + " selected";
+    const all = document.getElementById("pdf-check-all");
+    all.checked = n === total && total > 0;
+    all.indeterminate = n > 0 && n < total;
+    const ok = document.getElementById("btn-pdf-ok");
+    ok.disabled = n === 0;
+    ok.style.opacity = n === 0 ? 0.5 : 1;
+    ok.style.cursor = n === 0 ? "not-allowed" : "pointer";
+  }
+
+  /* "Select all" checkbox: mark or clear every row at once. */
+  function setAllChecked(on) {
+    dlg.checked = on ? new Set(dlg.order.map(ab => ab.id)) : new Set();
+    document.querySelectorAll("#pdf-list input[type=checkbox]").forEach(cb => { cb.checked = on; });
+    updateCount();
+  }
+
+  /* Entry points: BOTH menu items open the dialog. The export button
+     walks dlg.order and takes the CHECKED artboards in that order. */
+  async function exportFromDialog() {
+    const chosen = dlg.order.filter(ab => dlg.checked.has(ab.id));
+    if (!chosen.length) return;
+    closeDialog();
+    await _export(chosen, chosen.length);
+  }
+
+  async function _export(artboards, total) {
+    try {
+      const fileName = pdfFileName(artboards);
+      copyToast("Exporting PDF\u2026", 60000);
+      const blob = await build(artboards, (i, n) => copyToast("Exporting PDF\u2026 " + i + "/" + n, 60000));
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = fileName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      copyToast("PDF exported \u2014 " + total + " page" + (total > 1 ? "s" : ""), 2200);
+    } catch (err) {
+      console.error("PDF export failed", err);
+      copyToast("PDF export failed", 3000);
+      alert("PDF export failed: " + (err && err.message ? err.message : err));
+    }
+  }
+  function pdfFileName(artboards) {
+    const p = activeProject();
+    const base = sanitizeFileName(p && p.name ? p.name : "project");
+    const suffix = artboards.length === 1
+      ? (artboards[0].kind === "layout" ? "layout" : "pattern") + "-" + artboards[0].canvasSize.width + "x" + artboards[0].canvasSize.height
+      : artboards.length === p.artboards.length ? "all-artboards" : "artboards-" + artboards.length;
+    return base + "_" + suffix + ".pdf";
+  }
+  function sanitizeFileName(s) {
+    return String(s).replace(/[^a-zA-Z0-9\u0400-\u04FF _-]/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "project";
+  }
+
+  return { openDialog, closeDialog, exportFromDialog, setAllChecked };
+})();
+
+/* =====================================================================
    MODULE: Scheduler — reactive rendering. No rAF loop runs permanently:
    a frame is requested only when state changes (needsRender flag).
    One frame = canvas redraw (if dirty) + preview pattern (if dirty)
@@ -7400,6 +7724,7 @@ function openAddPopover() {
   const ab = getActiveArtboard(); if (!ab) return;
   const patItem = $("add-item-pattern");
   if (patItem) patItem.classList.toggle("hidden", !isLayout(ab));   // patterns only fill pages
+  const rect = dom.btnAddLayer.getBoundingClientRect();
   dom.addPopover.classList.remove("hidden");
   placePopover(dom.addPopover, dom.btnAddLayer, 190);
 }
@@ -7448,6 +7773,7 @@ function confirmPatpickModal() {
 
 function openViewPopover() {
   closeMenu();
+  const rect = dom.btnView.getBoundingClientRect();
   applyViewUI();
   dom.viewPopover.classList.remove("hidden");
   placePopover(dom.viewPopover, dom.btnView, 250);
@@ -7965,6 +8291,7 @@ function handleMenuAction(action) {
     case "save-as": openSaveDialog(); break;
     case "open": dom.projectInput.click(); break;
     case "export": { const ab = getActiveArtboard(); if (ab) Renderer.exportPNG(ab); break; }
+    case "export-pdf": PDFExport.openDialog(); break;
     case "undo": History.undo(); break;
     case "redo": History.redo(); break;
     case "autosave":
@@ -8264,6 +8591,7 @@ function handleKeyDown(e) {
     if (!dom.saveModal.classList.contains("hidden")) { closeSaveDialog(); return; }
     if (!dom.layoutModal.classList.contains("hidden")) { closeLayoutDialog(); return; }
     if (!dom.patpickModal.classList.contains("hidden")) { closePatpickModal(); return; }
+    if (!document.getElementById("pdf-modal").classList.contains("hidden")) { PDFExport.closeDialog(); return; }
     if (state.selectedGuideId) { state.selectedGuideId = null; Guides.updateSelection(); return; }
     selectLayer(null); closeAllPopovers(); return;
   }
@@ -8454,6 +8782,15 @@ function wireEvents() {
   $("btn-layout-cancel").addEventListener("click", closeLayoutDialog);
   $("btn-layout-close").addEventListener("click", closeLayoutDialog);
   dom.layoutModal.querySelector(".sc-backdrop").addEventListener("click", closeLayoutDialog);
+  // export-pdf dialog: export / cancel / select-all
+  $("btn-pdf-ok").addEventListener("click", () => PDFExport.exportFromDialog());
+  $("btn-pdf-cancel").addEventListener("click", () => PDFExport.closeDialog());
+  $("btn-pdf-close").addEventListener("click", () => PDFExport.closeDialog());
+  $("pdf-modal").querySelector(".sc-backdrop").addEventListener("click", () => PDFExport.closeDialog());
+  $("pdf-check-all").addEventListener("change", (e) => {
+    const on = e.target.checked;
+    PDFExport.setAllChecked(on);
+  });
   dom.lyPreset.addEventListener("change", lyApplyPreset);
   dom.lyUnit.addEventListener("change", () => { lyConvertUnits(lyPrevUnit); lyPrevUnit = lyUnit(); lyUpdateUnitUI(); });
   dom.lyW.addEventListener("input", lySyncOrientation);
@@ -8637,10 +8974,9 @@ function bootProject(name) {
   return p;
 }
 async function init() {
-  /* Does the user already have saved preferences? If not, this is a first
-     visit: on a phone the 250px layers panel would leave the canvas ~110px
-     wide, so start it collapsed. The toggle still works and the choice is
-     remembered from then on. */
+  /* First visit on a phone: the 250px layers panel would leave the canvas
+     ~110px wide, so start it collapsed. The toggle still works and the
+     choice is remembered from then on. */
   let hasSavedSettings = false;
   try { hasSavedSettings = !!localStorage.getItem("pattern-studio-settings"); } catch (err) {}
   loadSettings();

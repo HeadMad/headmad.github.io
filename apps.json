@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-03",
+  "generated": "2026-12-04",
   "count": 8,
   "apps": [
     {
@@ -118,10 +118,10 @@
       "icon": "apps/pattern-studio/icons/icon-192.png",
       "theme_color": "#1a1a1a",
       "background_color": "#1a1a1a",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-03"
+      "updated": "2026-12-04"
     },
     {
       "slug": "px-converter",
