@@ -1,6 +1,6 @@
 {
   "generated": "2026-12-04",
-  "count": 8,
+  "count": 9,
   "apps": [
     {
       "slug": "calculator",
@@ -162,6 +162,28 @@
       "theme_color": "#121212",
       "background_color": "#121212",
       "version": "1.0.3",
+      "author": "HeadMad",
+      "pwa": true,
+      "updated": "2026-12-04"
+    },
+    {
+      "slug": "voronoi-studio",
+      "name": "Voronoi Studio",
+      "short_name": "Voronoi",
+      "description": "Генератор органических диаграмм Вороного: количество частиц, seed, скругление и отступ ячеек, линии или фигуры, собственная SVG-фигура внутри ячеек, сетка и экспорт в SVG и PNG.",
+      "category": "Дизайн",
+      "tags": [
+        "voronoi",
+        "генератор",
+        "диаграмма",
+        "svg",
+        "png",
+        "дизайн"
+      ],
+      "icon": "apps/voronoi-studio/icons/icon-192.png",
+      "theme_color": "#181819",
+      "background_color": "#181819",
+      "version": "1.0.0",
       "author": "HeadMad",
       "pwa": true,
       "updated": "2026-12-04"

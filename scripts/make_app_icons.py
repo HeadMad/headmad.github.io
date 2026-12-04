@@ -125,6 +125,41 @@ def rsvp_reader(size: int = S, padding: float = 0.0, transparent_outside: bool =
     return finish(bg, size, padding, transparent_outside)
 
 
+def voronoi_studio(size: int = S, padding: float = 0.0, transparent_outside: bool = False) -> Image.Image:
+    """Ячейки Вороного: несколько неровных многоугольников с зазорами."""
+    w = size * SS
+    bg = diagonal(w, (32, 34, 40), (13, 14, 18)).convert("RGBA")
+    d = ImageDraw.Draw(bg)
+
+    pad = w * (0.13 + padding)
+    span = w - pad * 2
+
+    def P(pts):
+        return [(pad + x * span, pad + y * span) for x, y in pts]
+
+    # центральная ячейка и обрамляющие её соседи
+    center = [(0.46, 0.28), (0.66, 0.34), (0.70, 0.56), (0.52, 0.72), (0.32, 0.60), (0.34, 0.36)]
+    cells = [
+        ([(0, 0), (0.48, 0), (0.46, 0.28), (0.34, 0.36), (0, 0.46)], (76, 141, 255, 150)),
+        ([(0.48, 0), (1, 0), (1, 0.52), (0.70, 0.56), (0.66, 0.34), (0.46, 0.28)], (76, 141, 255, 96)),
+        ([(1, 0.52), (1, 1), (0.54, 1), (0.52, 0.72), (0.70, 0.56)], (76, 141, 255, 120)),
+        ([(0.54, 1), (0, 1), (0, 0.46), (0.34, 0.36), (0.32, 0.60), (0.52, 0.72)], (76, 141, 255, 78)),
+    ]
+
+    gap = max(int(w * 0.014), 2)
+    for pts, color in cells:
+        d.polygon(P(pts), fill=color, outline=(24, 26, 32, 255), width=gap)
+
+    # центр — самая яркая ячейка
+    d.polygon(P(center), fill=(76, 141, 255, 255), outline=(24, 26, 32, 255), width=gap)
+
+    # точка-затравка в центре: читается как сеед-точка диаграммы
+    r = span * 0.085
+    cx, cy = pad + 0.51 * span, pad + 0.49 * span
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(245, 248, 255, 255))
+    return finish(bg, size, padding, transparent_outside)
+
+
 def write_set(slug: str, maker) -> None:
     icons = ROOT / "apps" / slug / "icons"
     icons.mkdir(parents=True, exist_ok=True)
@@ -139,6 +174,7 @@ def write_set(slug: str, maker) -> None:
 def main() -> None:
     write_set("pattern-studio", pattern_studio)
     write_set("rsvp-reader", rsvp_reader)
+    write_set("voronoi-studio", voronoi_studio)
 
 
 if __name__ == "__main__":

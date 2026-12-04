@@ -53,7 +53,7 @@ apps/<slug>/               приложение со своим PWA-компле
 _template/                 шаблон нового приложения (в каталог не попадает: имя с "_")
 scripts/build-catalog.mjs   apps/*/app.json → apps.json (+ флаг --check для CI)
 scripts/make_icons.py      иконки каталога и focus-timer (Pillow)
-scripts/make_app_icons.py  иконки pattern-studio и rsvp-reader
+scripts/make_app_icons.py  иконки pattern-studio, rsvp-reader и voronoi-studio
 scripts/import_html.py     импорт одностраничного HTML в формат каталога (index + app.css + app.js)
 scripts/pwa_wrap.py        добавляет PWA-обвязку (manifest, иконки, boot SW) в index.html — идемпотентно
 scripts/make_pwa_files.py  генерирует manifest.webmanifest и sw.js из app.json + файлов папки; проверяет внешние URL
@@ -89,6 +89,7 @@ apps/<slug>/app.json  ──build-catalog.mjs──▶  apps.json  ──fetch�
 | `focus-timer` | помодоро-таймер, статы за день | эталон структуры; иконки рисует `make_icons.py` |
 | `pattern-studio` | редактор бесшовных паттернов: артборды, слои, направляющие, экспорт PNG-плитки и `.pattern` | интерфейс десктопный (мышь + хоткеи), UI на английском; JSZip завендорен в `vendor/`, плюс встроенный резервный `MiniZip` |
 | `rsvp-reader` | скорочтение: слово в фокусе, TXT/PDF/EPUB | в `vendor/` лежат `pdf.min.js`, `pdf.worker.min.js` (1.1 МБ), `jszip.min.js`; worker грузится с `./vendor/pdf.worker.min.js` через blob-URL; UI на русском |
+| `voronoi-studio` | генератор органических диаграмм Вороного: частицы, seed, скругление/отступ ячеек, линии или фигуры, своя SVG-фигура внутри ячеек, экспорт SVG и PNG | в `vendor/` лежит `d3-delaunay.min.js` (UMD, ~20 КБ); панель управления фиксированные 260 px, поэтому на экранах ≤760 px раскладка переключается на вертикальную (медиазапрос в конце `app.css`) |
 | `calculator` | калькулятор с «магией» (история, необычные функции) | импорт из одностраничного HTML через `import_html.py`; ничего внешнего |
 | `anything-to-pdf` | любые файлы (картинки, текст, код, HTML, JSON) → PDF | вендор: `jspdf`, `pdf-lib`, `fontkit`, `DejaVuSansMono.ttf` в `vendor/`; шрифты из `shared/fonts` |
 | `fonts` | просмотр своих шрифтов из `fonts/` + `fonts.json` | Google Fonts заменены на `shared/fonts`; сами шрифты лежат в `apps/fonts/fonts/` |
