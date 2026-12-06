@@ -1,0 +1,19 @@
+name = "malysh-push"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# Почта или ссылка для связи — требование RFC 8292, попадает в VAPID-JWT.
+[vars]
+ALLOWED_ORIGIN = "https://headmad.github.io"
+VAPID_SUBJECT = "mailto:you@example.com"
+AWAKE_FROM = "8"
+AWAKE_TO = "22"
+REMIND_MINUTES = "120"
+
+[[kv_namespaces]]
+binding = "SUBS"
+id = "<вставьте id из `wrangler kv namespace create SUBS`>"
+
+# Раз в 15 минут. Минимум на free-плане — раз в минуту, так что запас есть.
+[triggers]
+crons = ["*/15 * * * *"]

@@ -39,7 +39,7 @@
       "icon": "apps/baby-tracker/icons/icon-192.png",
       "theme_color": "#121212",
       "background_color": "#121212",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "HeadMad",
       "pwa": true,
       "updated": "2026-12-06"

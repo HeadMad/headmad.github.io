@@ -378,6 +378,8 @@
 <!-- Скрытый input выбора файла для импорта бэкапа -->
 <input type="file" id="import-input" accept=".json,application/json" hidden>
   <script src="app.js"></script>
+  <script src="push-config.js"></script>
+  <script src="push.js"></script>
   <script type="module">
     // Регистрация service worker'а и установка PWA — общий модуль каталога.
     import { registerServiceWorker, createInstallController, showToast } from '../../shared/pwa.js';

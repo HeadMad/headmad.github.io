@@ -50,6 +50,8 @@ shared/pwa.js              ES-модуль: registerServiceWorker, createInstall
                            showToast, buzz, storage (безопасный localStorage)
 apps/index.html            редирект с /apps/ на каталог
 apps/<slug>/               приложение со своим PWA-комплектом
+worker/                    отправитель web push для baby-tracker (Cloudflare Worker, cron + KV).
+                           Не часть сайта: деплоится отдельно через wrangler, на Pages не нужен.
 _template/                 шаблон нового приложения (в каталог не попадает: имя с "_")
 scripts/build-catalog.mjs   apps/*/app.json → apps.json (+ флаг --check для CI)
 scripts/make_icons.py      иконки каталога и focus-timer (Pillow)
@@ -90,7 +92,7 @@ apps/<slug>/app.json  ──build-catalog.mjs──▶  apps.json  ──fetch�
 | `pattern-studio` | редактор бесшовных паттернов: артборды, слои, направляющие, экспорт PNG-плитки и `.pattern` | интерфейс десктопный (мышь + хоткеи), UI на английском; JSZip завендорен в `vendor/`, плюс встроенный резервный `MiniZip` |
 | `rsvp-reader` | скорочтение: слово в фокусе, TXT/PDF/EPUB | в `vendor/` лежат `pdf.min.js`, `pdf.worker.min.js` (1.1 МБ), `jszip.min.js`; worker грузится с `./vendor/pdf.worker.min.js` через blob-URL; UI на русском |
 | `voronoi-studio` | генератор органических диаграмм Вороного: частицы, seed, скругление/отступ ячеек, линии или фигуры, своя SVG-фигура внутри ячеек, экспорт SVG и PNG | в `vendor/` лежит `d3-delaunay.min.js` (UMD, ~20 КБ); панель управления фиксированные 260 px, поэтому на экранах ≤760 px раскладка переключается на вертикальную (медиазапрос в конце `app.css`) |
-| `baby-tracker` | трекер новорождённого: сон/бодрствование, кормление грудью и бутылочкой, подгузники со стулом, симптомы и реакции на еду мамы, вода для мамы, белый шум, отчёт для педиатра за 3 дня, бэкап JSON | единственное приложение с интерфейсом на русском и двумя темами (тёмная/светлая); `localStorage` под ключом `baby_tracker_db_v1`; напоминания — локальные через `Notification`/`showNotification`, работают только пока вкладка открыта |
+| `baby-tracker` | трекер новорождённого: сон/бодрствование, кормление грудью и бутылочкой, подгузники со стулом, симптомы и реакции на еду мамы, вода для мамы, белый шум, отчёт для педиатра за 3 дня, бэкап JSON | единственное приложение с интерфейсом на русском и двумя темами (тёмная/светлая); `localStorage` под ключом `baby_tracker_db_v1`; напоминания локальные (`Notification`) плюс опциональный web push через `worker/`; пуш-блок в настройках появляется только если в `push-config.js` задан `apiBase` |
 | `calculator` | калькулятор с «магией» (история, необычные функции) | импорт из одностраничного HTML через `import_html.py`; ничего внешнего |
 | `anything-to-pdf` | любые файлы (картинки, текст, код, HTML, JSON) → PDF | вендор: `jspdf`, `pdf-lib`, `fontkit`, `DejaVuSansMono.ttf` в `vendor/`; шрифты из `shared/fonts` |
 | `fonts` | просмотр своих шрифтов из `fonts/` + `fonts.json` | Google Fonts заменены на `shared/fonts`; сами шрифты лежат в `apps/fonts/fonts/` |

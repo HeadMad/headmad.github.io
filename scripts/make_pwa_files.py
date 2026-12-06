@@ -136,6 +136,9 @@ def build_sw(meta: dict, slug: str, app_dir: Path) -> str:
             uniq.append(a)
     assets_js = ",\n".join(f"  {json.dumps(a, ensure_ascii=False)}" for a in uniq)
     prefix = f"app-{slug}-"
+    push_sw = ""
+    if (app_dir / "push-sw.js").exists():
+        push_sw = "\nimportScripts('./push-sw.js');   // push + notificationclick\n"
     return f"""/* Service worker приложения {meta['name']} (scope: /apps/{slug}/)
    Сгенерировано scripts/make_pwa_files.py — не править руками, поднимайте version в app.json. */
 const VERSION = '{version}';
@@ -207,7 +210,7 @@ self.addEventListener('fetch', (event) => {{
     }})()
   );
 }});
-"""
+{push_sw}"""
 
 
 def process(slug: str, force_manifest: bool = False) -> bool:
