@@ -160,6 +160,30 @@ def voronoi_studio(size: int = S, padding: float = 0.0, transparent_outside: boo
     return finish(bg, size, padding, transparent_outside)
 
 
+def baby_tracker(size: int = S, padding: float = 0.0, transparent_outside: bool = False) -> Image.Image:
+    """Мотив самого приложения: зелёный месяц на тёмном квадрате."""
+    w = size * SS
+    bg = Image.new("RGBA", (w, w), (30, 30, 30, 255))
+    d = ImageDraw.Draw(bg)
+
+    pad = w * (0.10 + padding)
+    span = w - pad * 2
+    cx, cy = pad + span / 2, pad + span / 2
+
+    # месяц = круг минус смещённый круг (нарез сверху-справа)
+    R = span * 0.42
+    mask = Image.new("L", (w, w), 0)
+    md = ImageDraw.Draw(mask)
+    md.ellipse([cx - R, cy - R, cx + R, cy + R], fill=255)
+    cut = R * 0.80
+    ox, oy = cx + R * 0.42, cy - R * 0.40
+    md.ellipse([ox - cut, oy - cut, ox + cut, oy + cut], fill=0)
+
+    accent = Image.new("RGBA", (w, w), (63, 185, 80, 255))
+    bg.paste(accent, (0, 0), mask)
+    return finish(bg, size, padding, transparent_outside)
+
+
 def write_set(slug: str, maker) -> None:
     icons = ROOT / "apps" / slug / "icons"
     icons.mkdir(parents=True, exist_ok=True)
@@ -175,6 +199,7 @@ def main() -> None:
     write_set("pattern-studio", pattern_studio)
     write_set("rsvp-reader", rsvp_reader)
     write_set("voronoi-studio", voronoi_studio)
+    write_set("baby-tracker", baby_tracker)
 
 
 if __name__ == "__main__":

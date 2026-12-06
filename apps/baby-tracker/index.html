@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Малыш — трекер новорожденного</title>
+<meta name="description" content="Трекер сна, кормлений, подгузников, симптомов и напоминаний для малыша 0–3 месяцев. Работает офлайн, данные хранятся на устройстве.">
+<meta name="theme-color" content="#121212">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Малыш">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%225%22%20fill%3D%22%231E1E1E%22%2F%3E%3Cpath%20d%3D%22M21%2012.79A9%209%200%201%201%2011.21%203%207%207%200%200%200%2021%2012.79z%22%20fill%3D%22%233fb950%22%2F%3E%3C%2Fsvg%3E">
+
+  <meta name="color-scheme" content="dark light" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="app.css" />
+
+</head>
+<body>
+<noscript><div class="noscript-box">Для работы приложения включите JavaScript.</div></noscript>
+
+<!-- Подложка за поповерами: клик по ней закрывает поповер -->
+<div id="pop-scrim" hidden></div>
+
+<div id="app">
+<main id="main">
+
+  <!-- ================= ВКЛАДКА 1: ГЛАВНАЯ ================= -->
+  <section class="page active" id="page-home">
+
+    <!-- Шапка: имя и возраст + модули-поповеры (шум, вода, напоминания) -->
+    <header class="card app-header" id="app-header">
+      <div class="header-row">
+        <div class="header-id">
+          <div class="baby-ava" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 10.2h.01M15 10.2h.01"/><path d="M9.3 14.3c1.4 1.3 4 1.3 5.4 0"/></svg>
+          </div>
+          <div class="header-txt">
+            <h1 id="baby-name">Малыш</h1>
+            <p class="muted" id="baby-age">Возраст: —</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="hbtn" id="hbtn-noise" data-action="hpop" data-pop="noise" aria-label="Белый шум" aria-expanded="false">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <span class="ind" id="ind-noise" hidden></span>
+          </button>
+          <button type="button" class="hbtn" id="hbtn-water" data-action="hpop" data-pop="water" aria-label="Вода для мамы" aria-expanded="false">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 3h10.4l-1.7 16.3a2 2 0 0 1-2 1.7h-3a2 2 0 0 1-2-1.7z"/><line x1="7.6" y1="9.5" x2="16.4" y2="9.5"/></svg>
+            <span class="ind" id="ind-water" hidden></span>
+          </button>
+          <button type="button" class="hbtn" id="hbtn-bell" data-action="hpop" data-pop="bell" aria-label="Напоминания" aria-expanded="false">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="ind" id="ind-bell" hidden></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Поповер: белый шум -->
+      <div class="popover" id="pop-noise" hidden>
+        <div class="pop-head">Белый шум</div>
+        <div class="pop-tracks">
+          <button type="button" class="pop-track" data-action="noise-kind" data-kind="white">
+            <span class="pt-name">Белый шум</span>
+            <span class="pt-check" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+          </button>
+          <button type="button" class="pop-track" data-action="noise-kind" data-kind="pink">
+            <span class="pt-name">Розовый шум (дождь)</span>
+            <span class="pt-check" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+          </button>
+          <button type="button" class="pop-track" data-action="noise-kind" data-kind="brown">
+            <span class="pt-name">Коричневый шум (глубокий гул)</span>
+            <span class="pt-check" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+          </button>
+        </div>
+        <label class="vol-row">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <input type="range" id="noise-vol" min="0" max="100" value="60" aria-label="Громкость шума">
+        </label>
+        <button type="button" class="btn btn-primary btn-block" id="btn-noise-play" data-action="noise-toggle">Включить</button>
+      </div>
+
+      <!-- Поповер: вода для мамы -->
+      <div class="popover" id="pop-water" hidden>
+        <div class="pop-head">Вода для мамы</div>
+        <div class="pw-frac"><b id="pw-count">0</b> / <span id="pw-goal">8</span> стаканов</div>
+        <div class="pw-plate" id="pw-plate" hidden>Пора выпить стакан воды (прошло более 2 ч.)</div>
+        <div class="water-dots" id="water-dots-pop"></div>
+        <div class="water-btns">
+          <button type="button" class="btn btn-ghost" data-action="water-remove" aria-label="Убрать один стакан">−1</button>
+          <button type="button" class="btn btn-primary" data-action="water-add">+1 стакан</button>
+        </div>
+      </div>
+
+      <!-- Поповер: напоминания (содержимое рендерится динамически) -->
+      <div class="popover" id="pop-bell" hidden></div>
+    </header>
+
+    <!-- Блок 1: режим «Сон / Бодрствование» — компактно в одну строку -->
+    <div class="card statusline awake" id="status-block">
+      <div class="sl-left">
+        <span class="sl-ico" id="status-ico" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </span>
+        <div class="sl-info">
+          <div class="sl-main">
+            <span class="sl-status" id="status-label">Бодрствует</span>
+            <span class="sl-timer" id="status-timer">—</span>
+          </div>
+          <div class="sl-sub" id="status-sub">—</div>
+        </div>
+      </div>
+      <button type="button" class="sl-btn" id="btn-status" data-action="sleep-toggle">
+        <span class="sl-btn-ico" id="status-btn-ico" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </span>
+        <span id="status-btn-title">Уложить</span>
+      </button>
+    </div>
+
+    <!-- Трекер кормления -->
+    <div class="card" id="feed-card">
+      <div class="card-head">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Кормление</h2>
+      </div>
+      <div class="seg" id="feed-mode-seg">
+        <button type="button" data-action="feed-mode" data-mode="breast" class="active">Грудь</button>
+        <button type="button" data-action="feed-mode" data-mode="bottle">Бутылочка</button>
+      </div>
+      <div id="feed-breast">
+        <div class="breast-row">
+          <button type="button" class="breast-btn" id="btn-breast-left" data-action="breast-toggle" data-side="left">
+            <span class="badge-last" id="badge-left" hidden>Последняя</span>
+            <span class="b-name">Левая</span>
+            <span class="b-t" id="t-left">Нажмите, чтобы начать</span>
+          </button>
+          <button type="button" class="breast-btn" id="btn-breast-right" data-action="breast-toggle" data-side="right">
+            <span class="badge-last" id="badge-right" hidden>Последняя</span>
+            <span class="b-name">Правая</span>
+            <span class="b-t" id="t-right">Нажмите, чтобы начать</span>
+          </button>
+        </div>
+        <p class="hint">Таймеры считаются от метки начала — не собьются при сворачивании браузера. Нажмите на грудь еще раз, чтобы закончить кормление.</p>
+      </div>
+      <div id="feed-bottle" hidden>
+        <div class="bottle-volume">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2h5"/><path d="M10 2v3.2L8.4 7.8a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V9a2 2 0 0 0-.4-1.2L14 5.2V2"/><path d="M8 12.5h8"/></svg>
+          <span class="bottle-num" id="bottle-vol">0</span><span class="bottle-unit">мл</span>
+          <button type="button" class="btn-link" id="vol-reset" data-action="vol-reset" hidden>сбросить</button>
+        </div>
+        <div class="quick-row">
+          <button type="button" data-action="vol-add" data-ml="10">+10 мл</button>
+          <button type="button" data-action="vol-add" data-ml="30">+30 мл</button>
+          <button type="button" data-action="vol-add" data-ml="50">+50 мл</button>
+        </div>
+        <div class="bottle-manual">
+          <input type="number" id="bottle-input" inputmode="numeric" min="0" max="2000" placeholder="Объем вручную, мл" aria-label="Объем вручную, мл">
+          <button type="button" data-action="vol-set">Ввести</button>
+        </div>
+        <div class="seg" id="bottle-content-seg">
+          <button type="button" data-action="bottle-content" data-content="milk" class="active">Грудное молоко</button>
+          <button type="button" data-action="bottle-content" data-content="formula">Смесь</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="btn-save-bottle" data-action="bottle-save" disabled>Сохранить кормление</button>
+      </div>
+    </div>
+
+    <!-- Трекер подгузников -->
+    <div class="card" id="diaper-card">
+      <div class="card-head">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>Подгузник</h2>
+        <span class="muted" id="diaper-today">Сегодня: —</span>
+      </div>
+      <div class="diaper-row">
+        <button type="button" class="diaper-btn" data-action="diaper-quick" data-type="pee">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>Мокрый
+        </button>
+        <button type="button" class="diaper-btn" data-action="diaper-quick" data-type="poop">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="16.5" r="4.5"/><circle cx="12" cy="10.7" r="3.3"/><circle cx="12" cy="6.3" r="2.2"/></svg>Грязный
+        </button>
+        <button type="button" class="diaper-btn" data-action="diaper-quick" data-type="mixed">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>Смешанный
+        </button>
+      </div>
+      <div class="cons-panel" id="cons-panel" hidden>
+        <div class="cons-title" id="cons-title">Выберите консистенцию и цвет:</div>
+        <div class="cons-row">
+          <button type="button" data-action="diaper-cons" data-cons="norma">Норма</button>
+          <button type="button" data-action="diaper-cons" data-cons="green">Зеленый</button>
+          <button type="button" data-action="diaper-cons" data-cons="liquid">Жидкий</button>
+        </div>
+        <button type="button" class="btn-link" data-action="diaper-cancel">Отмена</button>
+      </div>
+    </div>
+
+    <!-- Беспокойство / симптомы -->
+    <div class="card" id="symptoms-card">
+      <div class="card-head">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Беспокойство / Симптомы</h2>
+        <span class="muted" id="symptom-today">Сегодня: —</span>
+      </div>
+      <div class="symptom-row">
+        <button type="button" class="symptom-btn" data-action="symptom-add" data-type="colic">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>Колики / Газы
+        </button>
+        <button type="button" class="symptom-btn" data-action="symptom-add" data-type="crying">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="13" x2="16" y2="21"/><line x1="8" y1="13" x2="8" y2="21"/><line x1="12" y1="15" x2="12" y2="23"/><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></svg>Плач / Капризы
+        </button>
+        <button type="button" class="symptom-btn" data-action="symptom-add" data-type="rash">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="15" r="1.1" fill="currentColor" stroke="none"/></svg>Сыпь / Кожа
+        </button>
+        <button type="button" class="symptom-btn" data-action="symptom-add" data-type="spitting">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>Срыгивание
+        </button>
+      </div>
+      <p class="hint">В дневнике к симптому автоматически подтягивается еда мамы за 2–12 часов до него.</p>
+    </div>
+  </section>
+
+  <!-- ================= ВКЛАДКА 2: ДНЕВНИК ================= -->
+  <section class="page" id="page-diary">
+    <div class="card day-nav">
+      <button type="button" class="nav-arrow" id="btn-day-prev" data-action="day-prev" aria-label="Предыдущий день">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button type="button" class="day-label" data-action="day-today">
+        <span id="day-label">Сегодня</span>
+        <span class="day-sub" id="day-sub"></span>
+      </button>
+      <button type="button" class="nav-arrow" id="btn-day-next" data-action="day-next" aria-label="Следующий день" disabled>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+    <button type="button" class="btn btn-primary btn-block meal-add" data-action="meal-add">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Добавить прием пищи
+    </button>
+    <div id="feed-list"></div>
+  </section>
+
+  <!-- ================= ВКЛАДКА 3: СТАТИСТИКА ================= -->
+  <section class="page" id="page-stats">
+    <div id="stats-today"></div>
+    <div id="stats-charts"></div>
+    <div id="stats-triggers"></div>
+    <div class="card">
+      <div class="card-head">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Отчет для педиатра</h2>
+      </div>
+      <p class="hint" style="margin:0 0 12px">Собирает данные за последние 3 дня: сон, кормления, подгузники, стул, симптомы и реакции на новые продукты мамы. Отчет копируется в буфер обмена — вставьте его в заметки или сообщение врачу.</p>
+      <button type="button" class="btn btn-primary btn-block" data-action="copy-report">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Скопировать отчет для педиатра
+      </button>
+    </div>
+  </section>
+
+  <!-- ================= ВКЛАДКА 4: НАСТРОЙКИ ================= -->
+  <section class="page" id="page-settings">
+    <div class="card">
+      <div class="card-head">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 10.2h.01M15 10.2h.01"/><path d="M9.3 14.3c1.4 1.3 4 1.3 5.4 0"/></svg>Ребенок</h2>
+      </div>
+      <div class="field">
+        <label for="set-name">Имя</label>
+        <input type="text" id="set-name" maxlength="30" autocomplete="off" placeholder="Имя малыша">
+      </div>
+      <div class="field">
+        <label for="set-birth">Дата рождения</label>
+        <input type="date" id="set-birth">
+      </div>
+      <p class="hint" id="age-hint"></p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 3h10.4l-1.7 16.3a2 2 0 0 1-2 1.7h-3a2 2 0 0 1-2-1.7z"/><line x1="7.6" y1="9.5" x2="16.4" y2="9.5"/></svg>Вода для мамы</h2>
+      </div>
+      <div class="field">
+        <label>Дневная цель, стаканов</label>
+        <div class="seg" id="water-goal-seg">
+          <button type="button" data-action="water-goal" data-goal="6">6</button>
+          <button type="button" data-action="water-goal" data-goal="8" class="active">8</button>
+          <button type="button" data-action="water-goal" data-goal="10">10</button>
+        </div>
+      </div>
+      <div class="switch-row" id="water-remind-switch" data-action="water-remind" role="switch" aria-checked="false" tabindex="0">
+        <span class="sw-label">Напоминать пить воду каждые 2 часа</span>
+        <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+      </div>
+      <p class="hint">Счетчик — в значке стакана в шапке на «Главной». Напоминание приходит системным уведомлением, пока приложение открыто.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>Активные модули в шапке</h2>
+      </div>
+      <div class="switch-row" id="mod-noise" data-action="module-toggle" data-module="noise" role="switch" aria-checked="true" tabindex="0">
+        <span class="sw-label">Белый шум</span>
+        <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+      </div>
+      <div class="switch-row" id="mod-water" data-action="module-toggle" data-module="water" role="switch" aria-checked="true" tabindex="0">
+        <span class="sw-label">Трекер воды для мамы</span>
+        <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+      </div>
+      <div class="switch-row" id="mod-bell" data-action="module-toggle" data-module="bell" role="switch" aria-checked="true" tabindex="0">
+        <span class="sw-label">Напоминания (колокольчик)</span>
+        <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+      </div>
+      <p class="hint">Выключенные модули скрываются из верхней панели. Белый шум при выключении останавливается.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Тема</h2>
+      </div>
+      <div class="seg" id="theme-seg">
+        <button type="button" data-action="theme-set" data-theme="dark" class="active">Темная</button>
+        <button type="button" data-action="theme-set" data-theme="light">Светлая</button>
+      </div>
+      <p class="hint" style="margin-top:0">Ночная тема бережет глаза во время кормлений в темноте.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>Данные</h2>
+      </div>
+      <button type="button" class="btn btn-ghost btn-block" data-action="export">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Скачать бэкап (.json)
+      </button>
+      <button type="button" class="btn btn-ghost btn-block" data-action="import">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Загрузить бэкап (.json)
+      </button>
+      <button type="button" class="btn btn-danger btn-block" data-action="reset">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>Сбросить все данные
+      </button>
+      <p class="hint">Все записи хранятся только на этом устройстве (localStorage, ключ baby_tracker_db_v1). Делайте бэкап перед сменой телефона — в будущем он пригодится и для облачной синхронизации.</p>
+    </div>
+  </section>
+</main>
+
+<!-- Нижний таб-бар -->
+<nav id="tabbar" aria-label="Основная навигация">
+  <div class="tabbar-inner">
+    <button type="button" class="tab active" data-action="tab" data-tab="home" aria-label="Главная">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Главная</span>
+    </button>
+    <button type="button" class="tab" data-action="tab" data-tab="diary" aria-label="Дневник">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>Дневник</span>
+    </button>
+    <button type="button" class="tab" data-action="tab" data-tab="stats" aria-label="Статистика">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Статистика</span>
+    </button>
+    <button type="button" class="tab" data-action="tab" data-tab="settings" aria-label="Настройки">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      <span>Настройки</span>
+    </button>
+  </div>
+</nav>
+</div>
+
+<!-- Модальное окно -->
+<div id="modal-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<!-- Toast-уведомление -->
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Скрытый input выбора файла для импорта бэкапа -->
+<input type="file" id="import-input" accept=".json,application/json" hidden>
+  <script src="app.js"></script>
+  <script type="module">
+    // Регистрация service worker'а и установка PWA — общий модуль каталога.
+    import { registerServiceWorker, createInstallController, showToast } from '../../shared/pwa.js';
+    registerServiceWorker({ onUpdate: () => showToast('Обновление готово — перезагрузите страницу') });
+    createInstallController(document.getElementById('install-btn'));
+  </script>
+
+</body>
+</html>

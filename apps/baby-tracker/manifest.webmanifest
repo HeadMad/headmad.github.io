@@ -1,0 +1,42 @@
+{
+  "id": "./",
+  "name": "Малыш — трекер новорожденного",
+  "short_name": "Малыш",
+  "description": "Трекер новорождённого: сон и бодрствование, кормления грудью и бутылочкой, подгузники, симптомы и реакции на еду мамы, вода для мамы, белый шум и отчёт для педиатра за 3 дня. Работает офлайн, все записи — только на устройстве.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "categories": [
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
