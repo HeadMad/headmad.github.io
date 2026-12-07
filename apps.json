@@ -19,7 +19,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-04"
+      "updated": "2026-12-07"
     },
     {
       "slug": "baby-tracker",
@@ -66,7 +66,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-04"
+      "updated": "2026-12-07"
     },
     {
       "slug": "focus-timer",
@@ -86,7 +86,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-04"
+      "updated": "2026-12-07"
     },
     {
       "slug": "fonts",
@@ -106,7 +106,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-04"
+      "updated": "2026-12-07"
     },
     {
       "slug": "stickerpack-json",
@@ -127,7 +127,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-04"
+      "updated": "2026-12-07"
     },
     {
       "slug": "pattern-studio",
@@ -148,7 +148,7 @@
       "version": "1.0.8",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-04"
+      "updated": "2026-12-07"
     },
     {
       "slug": "px-converter",
@@ -170,7 +170,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-04"
+      "updated": "2026-12-07"
     },
     {
       "slug": "rsvp-reader",
@@ -191,7 +191,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-04"
+      "updated": "2026-12-07"
     },
     {
       "slug": "voronoi-studio",
@@ -213,7 +213,7 @@
       "version": "1.0.0",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-04"
+      "updated": "2026-12-07"
     }
   ]
 }
