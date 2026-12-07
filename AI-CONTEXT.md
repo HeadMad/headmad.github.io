@@ -57,6 +57,9 @@ scripts/build-catalog.mjs   apps/*/app.json → apps.json (+ флаг --check д
 scripts/make_icons.py      иконки каталога и focus-timer (Pillow)
 scripts/make_app_icons.py  иконки pattern-studio, rsvp-reader и voronoi-studio
 scripts/import_html.py     импорт одностраничного HTML в формат каталога (index + app.css + app.js)
+scripts/strip_selfpwa.py   вырезает из сборки её встроенную «самодельную PWA»
+                           (data:-манифест, свой блоб-SW и кеш Cache API) — иначе она
+                           конфликтует с sw.js каталога и ломает обновления
 scripts/pwa_wrap.py        добавляет PWA-обвязку (manifest, иконки, boot SW) в index.html — идемпотентно
 scripts/make_pwa_files.py  генерирует manifest.webmanifest и sw.js из app.json + файлов папки; проверяет внешние URL
 scripts/vendor_google_fonts.py  самохостинг Google Fonts для приложения (woff2 + fonts.css)
@@ -117,7 +120,9 @@ node scripts/build-catalog.mjs
 
 ```bash
 mkdir -p apps/my-app/vendor      # заранее положить сюда библиотеки, на которые ссылается файл
-python3 scripts/import_html.py source.html --slug my-app --name "My App" --lang ru --theme "#121212"
+# если сборка тащит свою PWA (data:-манифест, блоб-SW) — сначала вычистить её:
+python3 scripts/strip_selfpwa.py source.html --out clean.html
+python3 scripts/import_html.py clean.html --slug my-app --name "My App" --lang ru --theme "#121212"
 python3 scripts/pwa_wrap.py apps/my-app/index.html --short "My App" --theme "#121212"   # если в HTML нет PWA-обвязки
 python3 scripts/make_pwa_files.py my-app          # manifest.webmanifest + sw.js (после app.json и иконок)
 node scripts/build-catalog.mjs

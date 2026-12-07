@@ -1,7 +1,8 @@
 /* Service worker приложения Малыш — трекер новорожденного (scope: /apps/baby-tracker/)
    Сгенерировано scripts/make_pwa_files.py — не править руками, поднимайте version в app.json. */
-const VERSION = 'v1.1.0';
+const VERSION = 'v1.1.1';
 const CACHE_PREFIX = 'app-baby-tracker-';
+const SLUG = 'baby-tracker';
 const CACHE = `${CACHE_PREFIX}${VERSION}`;
 
 const ASSETS = [
@@ -40,7 +41,10 @@ self.addEventListener('activate', (event) => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE)
+          // удаляем все кеши этого приложения, включая легаси-кеши самодельных
+          // service worker'ов (например `baby-tracker-v1`): иначе старый app.js
+          // переживёт обновление и приложение сломается
+          .filter((key) => key !== CACHE && key.includes(SLUG))
           .map((key) => caches.delete(key))
       );
       await self.clients.claim();
@@ -59,7 +63,10 @@ self.addEventListener('fetch', (event) => {
         try {
           return await fetch(request);
         } catch {
-          return (await caches.match(request)) || (await caches.match('./index.html')) || Response.error();
+          // cacheName обязателен: голый caches.match() ищет по ВСЕМ кешам origin
+          // и может вернуть файл из чужого кеша — это ломает обновление
+          return (await caches.match(request, { cacheName: CACHE })) ||
+            (await caches.match('./index.html', { cacheName: CACHE })) || Response.error();
         }
       })()
     );
@@ -68,7 +75,7 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     (async () => {
-      const cached = await caches.match(request);
+      const cached = await caches.match(request, { cacheName: CACHE });
       if (cached) return cached;
       try {
         const response = await fetch(request);

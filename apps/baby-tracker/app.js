@@ -2698,60 +2698,12 @@ function tick() {
   }
 }
 
-// ---- PWA: манифест + Service Worker + кэш (тихие фоллбеки) ----
-function initPWA() {
-  // 1) Пересобираем манифест с абсолютными URL — тогда установка с
-  //    GitHub Pages работает корректно (в <head> уже есть статический вариант)
-  try {
-    const icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#1E1E1E"/><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#3fb950"/></svg>');
-    const startUrl = location.href.split('#')[0];
-    const manifest = {
-      name: 'Малыш — трекер новорожденного',
-      short_name: 'Малыш',
-      description: 'Трекер сна, кормлений, подгузников, симптомов и напоминаний для малыша 0–3 месяцев',
-      lang: 'ru',
-      dir: 'ltr',
-      start_url: startUrl,
-      scope: new URL('./', startUrl).href,
-      display: 'standalone',
-      orientation: 'portrait',
-      background_color: '#121212',
-      theme_color: '#121212',
-      icons: [
-        { src: icon, sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-        { src: icon, sizes: '512x512', type: 'image/svg+xml', purpose: 'maskable' }
-      ]
-    };
-    $('#app-manifest').setAttribute('href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest)));
-  } catch (err) { /* без манифеста приложение все равно работает */ }
-
-  // 2) Service Worker из Blob: многие браузеры блокируют blob: SW — тогда
-  //    тихо откатываемся на прогрев Cache API. Ошибок в консоли не будет.
-  try {
-    const httpLike = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-    if ('serviceWorker' in navigator && httpLike) {
-      const swCode = "const C='baby-tracker-v1';" +
-        "self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.add('./')).catch(()=>{}))});" +
-        "self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});" +
-        "self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;" +
-        "e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{" +
-        "const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{});return res" +
-        "}).catch(()=>caches.match('./'))))});";
-      navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode], { type: 'text/javascript' }))).catch(() => {});
-    }
-    if ('caches' in window && httpLike) {
-      caches.open('baby-tracker-v1').then((c) => c.add('./')).catch(() => {});
-    }
-  } catch (err) { /* офлайн-кэш недоступен — не критично */ }
-}
-
 // ---- Запуск ----
 function init() {
   state.db = loadDB();
   state.todayStr = todayStr();
   state.diaryDate = todayStr();
   applyTheme();
-  initPWA();
   renderAll();
   setInterval(tick, 1000);
   // уведомления: первая проверка через 5 секунд после запуска, далее — каждые 30 с
