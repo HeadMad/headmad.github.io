@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06",
+  "generated": "2026-12-07",
   "count": 10,
   "apps": [
     {
@@ -19,13 +19,13 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-06"
+      "updated": "2026-12-04"
     },
     {
       "slug": "baby-tracker",
       "name": "Малыш — трекер новорожденного",
       "short_name": "Малыш",
-      "description": "Трекер новорождённого: сон и бодрствование, кормления грудью и бутылочкой, подгузники, симптомы и реакции на еду мамы, вода для мамы, белый шум и отчёт для педиатра за 3 дня. Работает офлайн, все записи — только на устройстве.",
+      "description": "Трекер новорождённого: сон и бодрствование, кормления грудью и бутылочкой, подгузники со стулом, симптомы и реакции на еду мамы, купание, лекарства ребёнка и мамы, вода и заметки для мамы, белый шум и отчёт для педиатра за 3 дня. Работает офлайн, все записи — только на устройстве.",
       "category": "Здоровье",
       "tags": [
         "малыш",
@@ -34,15 +34,19 @@
         "кормление",
         "подгузники",
         "педиатр",
-        "офлайн"
+        "офлайн",
+        "купание",
+        "лекарства",
+        "заметки",
+        "белый шум"
       ],
       "icon": "apps/baby-tracker/icons/icon-192.png",
       "theme_color": "#121212",
       "background_color": "#121212",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-06"
+      "updated": "2026-12-07"
     },
     {
       "slug": "anything-to-pdf",
@@ -62,7 +66,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-06"
+      "updated": "2026-12-04"
     },
     {
       "slug": "focus-timer",
@@ -82,7 +86,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-06"
+      "updated": "2026-12-04"
     },
     {
       "slug": "fonts",
@@ -102,7 +106,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-06"
+      "updated": "2026-12-04"
     },
     {
       "slug": "stickerpack-json",
@@ -123,7 +127,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-06"
+      "updated": "2026-12-04"
     },
     {
       "slug": "pattern-studio",
@@ -144,7 +148,7 @@
       "version": "1.0.8",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-06"
+      "updated": "2026-12-04"
     },
     {
       "slug": "px-converter",
@@ -166,7 +170,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-06"
+      "updated": "2026-12-04"
     },
     {
       "slug": "rsvp-reader",
@@ -187,7 +191,7 @@
       "version": "1.0.3",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-06"
+      "updated": "2026-12-04"
     },
     {
       "slug": "voronoi-studio",
@@ -209,7 +213,7 @@
       "version": "1.0.0",
       "author": "HeadMad",
       "pwa": true,
-      "updated": "2026-12-06"
+      "updated": "2026-12-04"
     }
   ]
 }

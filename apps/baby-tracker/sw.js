@@ -1,6 +1,6 @@
 /* Service worker приложения Малыш — трекер новорожденного (scope: /apps/baby-tracker/)
    Сгенерировано scripts/make_pwa_files.py — не править руками, поднимайте version в app.json. */
-const VERSION = 'v1.0.1';
+const VERSION = 'v1.1.0';
 const CACHE_PREFIX = 'app-baby-tracker-';
 const CACHE = `${CACHE_PREFIX}${VERSION}`;
 

@@ -17,7 +17,7 @@ const MEAL_LABEL = { breakfast: 'Завтрак', lunch: 'Обед', dinner: 'У
 const REACT_LABEL = { ok: 'Все хорошо', colic: 'Колики/Газы', rash: 'Сыпь' };
 const CONTENT_LABEL = { milk: 'Грудное молоко', formula: 'Смесь' };
 const SYMPTOM_LABEL = { colic: 'Колики / Газы', crying: 'Плач / Капризы', rash: 'Сыпь / Кожа', spitting: 'Срыгивание' };
-const COLL = { sleep: 'sleep', feed: 'feedings', diaper: 'diapers', meal: 'meals', symptom: 'symptoms' };
+const COLL = { sleep: 'sleep', feed: 'feedings', diaper: 'diapers', meal: 'meals', symptom: 'symptoms', medchild: 'medsChild', medmom: 'medsMom', bath: 'baths' };
 
 // Встроенные SVG-иконки (stroke-набор в стиле Feather)
 const SV = (inner) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
@@ -46,7 +46,12 @@ const ICONS = {
   plus: SV('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>'),
   wind: SV('<path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>'),
   play: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="8 5 19 12 8 19 8 5"/></svg>',
-  stop: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
+  stop: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  pill: SV('<path d="M10.5 20.5L3.5 13.5a4.95 4.95 0 1 1 7-7l7 7-7 7z"/><path d="M8.5 8.5l7 7"/>'),
+  dots: SV('<circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/>'),
+  undo: SV('<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>'),
+  monitor: SV('<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>'),
+  bath: SV('<path d="M4 12h16v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M4 12V5a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v2"/><path d="M6 16h.01M10 16h.01M14 16h.01M18 16h.01"/><path d="M12 4v4M7 8c1.5-1.5 3-1.5 4.5 0S15 9.5 16.5 8"/>')
 };
 const I = (name) => ICONS[name] || '';
 
@@ -61,9 +66,12 @@ const state = {
   pendingDiaperType: null,   // для какого типа открыт выбор консистенции
   noiseKind: 'white',        // выбранный шум
   todayStr: null,            // контроль смены суток
-  modalMeal: { type: 'breakfast', reaction: 'ok' }, // значения формы приема пищи
+  modalMeal: { type: 'breakfast' },                 // значения формы приема пищи
   modalReminder: { repeat: 'once' },                // значения формы напоминания
-  popBellTab: 'up'                                   // активная вкладка поповера напоминаний
+  modalMed: { owner: 'child', time: '09:00' },      // значения формы лекарства
+  popBellTab: 'up',                                  // активная вкладка поповера напоминаний
+  diarySub: 'feed',                                   // подвкладка дневника: feed | stats
+  notesUI: { mode: 'list', id: null }                 // заметки: list | add | edit | view
 };
 let modalOnOk = null;        // обработчик кнопки подтверждения модального окна
 
@@ -84,7 +92,7 @@ function defaultDB() {
       waterRemind: false, // напоминать пить воду каждые 2 часа
       waterRemindAt: null, // метка последнего напоминания о воде (ISO)
       waterLastAt: null,  // время последнего выпитого стакана (ISO)
-      modules: { noise: true, water: true, bell: true } // модули верхней панели
+      modules: { noise: true, water: true, bell: true, bath: true, medschild: true, medsmom: true, notes: true } // модули-блоки приложения
     },
     water: {},      // { 'YYYY-MM-DD': количество стаканов }
     sleep: [],      // { id, start, end|null, updatedAt }
@@ -92,6 +100,11 @@ function defaultDB() {
     diapers: [],    // { id, type, consistency, time, updatedAt }
     meals: [],     // { id, mealType, products, isNew, reaction, time, updatedAt }
     symptoms: [],   // { id, type, time, updatedAt }
+    medsChild: [],  // { id, name, dose, schedule, updatedAt } — назначенные препараты ребенка
+    medsMom: [],    // { id, name, dose, schedule, updatedAt } — препараты мамы
+    medLogs: [],    // { id, medId, owner, time, updatedAt } — факты приема лекарств
+    baths: [],      // { id, start, end|null, updatedAt }
+    notes: [],      // заметки мамы [{ id, text, createdAt, updatedAt }]
     reminders: []   // { id, title, time, repeat, done, doneAt, lastNotifiedAt, createdAt, updatedAt }
   };
 }
@@ -135,13 +148,35 @@ function cleanEvent(x, kind, now) {
     e.mealType = MEAL_LABEL[x.mealType] ? x.mealType : 'snack';
     e.products = (typeof x.products === 'string') ? x.products.slice(0, 500) : '';
     e.isNew = !!x.isNew;
-    e.reaction = REACT_LABEL[x.reaction] ? x.reaction : 'ok';
+    e.reaction = REACT_LABEL[x.reaction] ? x.reaction : null; // реакция отмечается в дневнике, по умолчанию не задана
     e.time = new Date(x.time).toISOString();
     return e;
   }
   if (kind === 'symptoms') {
     if (!validDate(x.time)) return null;
     e.type = SYMPTOM_LABEL[x.type] ? x.type : 'colic';
+    e.time = new Date(x.time).toISOString();
+    return e;
+  }
+  if (kind === 'baths') {
+    if (!validDate(x.start)) return null;
+    e.start = new Date(x.start).toISOString();
+    e.end = validDate(x.end) ? new Date(x.end).toISOString() : null;
+    return e;
+  }
+  if (kind === 'medsChild' || kind === 'medsMom') {
+    e.name = (typeof x.name === 'string' && x.name.trim()) ? x.name.trim().slice(0, 80) : '';
+    if (!e.name) return null;
+    e.dose = (typeof x.dose === 'string') ? x.dose.trim().slice(0, 80) : '';
+    e.schedule = (typeof x.schedule === 'string') ? x.schedule.trim().slice(0, 80) : '';
+    e.reminderId = (typeof x.reminderId === 'string' && x.reminderId) ? x.reminderId : null;
+    return e;
+  }
+  if (kind === 'medLogs') {
+    if (!validDate(x.time)) return null;
+    e.medId = (typeof x.medId === 'string' && x.medId) ? x.medId : null;
+    if (!e.medId) return null;
+    e.owner = x.owner === 'mom' ? 'mom' : 'child';
     e.time = new Date(x.time).toISOString();
     return e;
   }
@@ -162,11 +197,11 @@ function cleanEvent(x, kind, now) {
 // Приводит любую входную структуру к валидной базе
 function migrate(raw) {
   const src = (raw && typeof raw === 'object') ? raw : {};
-  const db = { version: 1, settings: {}, water: {}, sleep: [], feedings: [], diapers: [], meals: [], symptoms: [], reminders: [] };
+  const db = { version: 1, settings: {}, water: {}, sleep: [], feedings: [], diapers: [], meals: [], symptoms: [], medsChild: [], medsMom: [], medLogs: [], baths: [], notes: [], reminders: [] };
   const s = (src.settings && typeof src.settings === 'object') ? src.settings : {};
   db.settings.babyName = (typeof s.babyName === 'string' && s.babyName.trim()) ? s.babyName.trim().slice(0, 30) : 'Малыш';
   db.settings.birthDate = isDateStr(s.birthDate) ? s.birthDate : defaultDB().settings.birthDate;
-  db.settings.theme = s.theme === 'light' ? 'light' : 'dark';
+  db.settings.theme = ['light', 'dark', 'system'].includes(s.theme) ? s.theme : 'dark';
   db.settings.waterGoal = [6, 8, 10].includes(Number(s.waterGoal)) ? Number(s.waterGoal) : 8;
   db.settings.waterRemind = s.waterRemind === true;
   db.settings.waterRemindAt = validDate(s.waterRemindAt) ? new Date(s.waterRemindAt).toISOString() : null;
@@ -175,7 +210,11 @@ function migrate(raw) {
   db.settings.modules = {
     noise: mods.noise !== false,
     water: mods.water !== false,
-    bell: mods.bell !== false
+    bell: mods.bell !== false,
+    bath: mods.bath !== false,
+    medschild: mods.medschild !== false,
+    medsmom: mods.medsmom !== false,
+    notes: mods.notes !== false
   };
   if (src.water && typeof src.water === 'object') {
     for (const k of Object.keys(src.water)) {
@@ -186,18 +225,44 @@ function migrate(raw) {
     }
   }
   const now = new Date().toISOString();
-  for (const key of ['sleep', 'feedings', 'diapers', 'meals', 'symptoms', 'reminders']) {
+  for (const key of ['sleep', 'feedings', 'diapers', 'meals', 'symptoms', 'medsChild', 'medsMom', 'medLogs', 'baths', 'reminders']) {
     db[key] = (Array.isArray(src[key]) ? src[key] : []).map((x) => cleanEvent(x, key, now)).filter(Boolean);
+  }
+  // заметки: массив {id, text, createdAt, updatedAt}; старый формат-строка конвертируется в одну заметку
+  if (Array.isArray(src.notes)) {
+    db.notes = src.notes
+      .filter((n) => n && typeof n === 'object' && typeof n.text === 'string' && n.text.trim())
+      .slice(0, 200)
+      .map((n) => ({
+        id: typeof n.id === 'string' && n.id ? n.id : uid(),
+        text: n.text.slice(0, 5000),
+        createdAt: validDate(n.createdAt) ? new Date(n.createdAt).toISOString() : now,
+        updatedAt: validDate(n.updatedAt) ? new Date(n.updatedAt).toISOString() : now
+      }));
+  } else if (typeof src.notes === 'string' && src.notes.trim()) {
+    db.notes = [{ id: uid(), text: src.notes.slice(0, 5000), createdAt: now, updatedAt: now }];
   }
   return db;
 }
 
 function loadDB() {
+  let db = defaultDB();
+  let migrated = false;
   try {
     const raw = localStorage.getItem(DB_KEY);
-    if (raw) return migrate(JSON.parse(raw));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        const next = migrate(parsed);
+        // если что-то дополнилось (новые коллекции/модули) — фиксируем сразу
+        migrated = JSON.stringify(next) !== JSON.stringify(parsed);
+        db = next;
+      }
+    }
   } catch (err) { /* поврежденные данные — начинаем с чистой базы */ }
-  return defaultDB();
+  state.db = db;
+  if (migrated) saveDB();
+  return db;
 }
 
 function saveDB() {
@@ -628,9 +693,9 @@ function waterAdd(n) {
     if (state.db.settings.waterRemind) state.db.settings.waterRemindAt = state.db.settings.waterLastAt;
   }
   saveDB();
-  renderWaterPopover();
-  renderHeaderIcons();
-  renderStats();
+  renderMom();
+  renderDiary();
+  renderStats(state.diaryDate);
   if (n > 0) toast('Вода: ' + next + ' из ' + waterGoal() + ' ' + plural(waterGoal(), 'стакана', 'стаканов', 'стаканов'));
 }
 
@@ -649,10 +714,11 @@ function waterGoal() {
 }
 
 function setWaterGoal(v) {
+  if (!state.db.settings.modules.water) { toast('Сначала включите трекер воды в модулях'); return; }
   const g = Number(v);
   state.db.settings.waterGoal = [6, 8, 10].includes(g) ? g : 8;
   saveDB();
-  renderHome();
+  renderMom();
   renderSettings();
   toast('Цель: ' + state.db.settings.waterGoal + ' ' + plural(state.db.settings.waterGoal, 'стакан', 'стакана', 'стаканов'));
 }
@@ -669,12 +735,12 @@ function toggleWaterRemind() {
   }
   saveDB();
   renderSettings();
-  renderHeaderIcons();
+  renderMom();
   toast(on ? 'Напоминания о воде включены (каждые 2 часа)' : 'Напоминания о воде выключены');
 }
 
-// ---- Модули верхней панели ----
-const MODULE_TITLES = { noise: 'Белый шум', water: 'Трекер воды для мамы', bell: 'Напоминания' };
+// ---- Модули (блоки и иконки) ----
+const MODULE_TITLES = { noise: 'Белый шум', water: 'Трекер воды для мамы', bell: 'Напоминания', bath: 'Купание ребенка', medschild: 'Лекарства ребенка', medsmom: 'Лекарства мамы', notes: 'Заметки мамы' };
 
 function toggleModule(name) {
   if (!Object.prototype.hasOwnProperty.call(MODULE_TITLES, name)) return;
@@ -686,22 +752,294 @@ function toggleModule(name) {
   }
   saveDB();
   renderAll();
-  toast(MODULE_TITLES[name] + (m[name] ? ': значок вернулся в шапку' : ': скрыт из шапки'));
+  toast(MODULE_TITLES[name] + (m[name] ? ': модуль включен' : ': блок скрыт'));
 }
 
-// ---- Тема ----
+// ---- Лекарства (Ребенок и Мама) ----
+function medOwnerKey(owner) { return owner === 'mom' ? 'medsMom' : 'medsChild'; }
+
+function medsOnDay(owner, day) {
+  const ids = new Set(state.db[medOwnerKey(owner)].map((d) => d.id));
+  return state.db.medLogs.filter((L) => L.owner === owner && ids.has(L.medId) && eventDay(L.time) === day);
+}
+
+// Название препарата по medId (для ленты/отчета)
+function medName(owner, medId) {
+  const d = state.db[medOwnerKey(owner)].find((x) => x.id === medId);
+  return d ? d.name : '';
+}
+
+function lastMedTake(medId) {
+  let last = null;
+  for (const L of state.db.medLogs) {
+    if (L.medId !== medId) continue;
+    const t = new Date(L.time).getTime();
+    if (!last || t > last) last = t;
+  }
+  return last;
+}
+
+function medTake(owner, medId) {
+  const med = state.db[medOwnerKey(owner)].find((x) => x.id === medId);
+  if (!med) return;
+  const now = new Date().toISOString();
+  state.db.medLogs.push({ id: uid(), medId: medId, owner: owner === 'mom' ? 'mom' : 'child', time: now, updatedAt: now });
+  // прием закрывает напоминание на сегодня (ежедневное само сдвинется на завтра)
+  const rem = med.reminderId ? state.db.reminders.find((r) => r.id === med.reminderId) : null;
+  if (rem && !rem.done) {
+    rem.done = true;
+    rem.doneAt = now;
+    rem.updatedAt = now;
+  }
+  saveDB();
+  renderAll();
+  toast((owner === 'mom' ? 'Выпита: ' : 'Принято: ') + med.name + (med.dose ? ' (' + med.dose + ')' : '') + ' · ' + fmtT(now));
+}
+
+// ---- Отмена последнего приема за сегодня (кнопка снова «Принять») ----
+function medUndo(owner, medId) {
+  const med = state.db[medOwnerKey(owner)].find((x) => x.id === medId);
+  if (!med) return;
+  const day = todayStr();
+  const todays = state.db.medLogs
+    .filter((L) => L.medId === medId && eventDay(L.time) === day)
+    .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
+  if (!todays.length) return;
+  state.db.medLogs = state.db.medLogs.filter((L) => L.id !== todays[0].id);
+  // напоминание снова в силе: если время приема уже прошло — вернется в «Пропущенные» и уведомит
+  const rem = med.reminderId ? state.db.reminders.find((r) => r.id === med.reminderId) : null;
+  if (rem) {
+    rem.done = false;
+    rem.doneAt = null;
+    rem.lastNotifiedAt = null;
+    rem.updatedAt = new Date().toISOString();
+  }
+  saveDB();
+  renderAll();
+  toast('Прием отменен: ' + med.name);
+}
+
+// ---- Модалка: добавление/редактирование лекарства ----
+function openMedModal(owner, editId) {
+  owner = owner === 'mom' ? 'mom' : 'child';
+  const editing = editId ? state.db[medOwnerKey(owner)].find((x) => x.id === editId) : null;
+  if (editId && !editing) return;
+  state.modalMed.owner = owner;
+  state.modalMed.editId = editing ? editing.id : null;
+  const sched = editing && editing.schedule ? 'daily' : 'none';
+  state.modalMed.sched = sched;
+  const time = editing && editing.schedule ? editing.schedule.replace('ежедневно ', '') : '09:00';
+  const body =
+    '<div class="field"><label for="med-name">Название</label>' +
+    '<input type="text" id="med-name" maxlength="80" value="' + esc(editing ? editing.name : '') + '" placeholder="' + (owner === 'mom' ? 'Например: Витамин D3, Магний B6' : 'Например: Витамин D3, Эспумизан') + '"></div>' +
+    '<div class="field"><label for="med-dose">Дозировка (необязательно)</label>' +
+    '<input type="text" id="med-dose" maxlength="80" value="' + esc(editing ? editing.dose : '') + '" placeholder="Например: 1 капля"></div>' +
+    '<div class="field"><label>Расписание / напоминание (необязательно)</label><div class="seg modal-seg" id="med-sched-seg">' +
+    '<button type="button" data-action="med-sched" data-sched="none"' + (sched === 'none' ? ' class="active"' : '') + '>Без расписания</button>' +
+    '<button type="button" data-action="med-sched" data-sched="daily"' + (sched === 'daily' ? ' class="active"' : '') + '>Ежедневно</button>' +
+    '</div></div>' +
+    '<div class="field" id="med-time-field"' + (sched === 'daily' ? '' : ' hidden') + '><label for="med-time">Время ежедневного приема</label>' +
+    '<input type="time" id="med-time" value="' + time + '"></div>';
+  openModal(editing ? 'Редактировать препарат' : (owner === 'mom' ? 'Новый препарат мамы' : 'Новое лекарство ребенка'), body, [
+    { label: 'Сохранить', action: 'modal-ok', kind: 'btn-primary' },
+    { label: 'Отмена', action: 'modal-cancel', kind: 'btn-ghost' }
+  ]);
+  modalOnOk = () => (state.modalMed.editId ? saveMedEdit(owner) : saveMed(owner));
+}
+
+function saveMed(owner) {
+  const name = $('#med-name').value.trim();
+  if (!name) { toast('Укажите название'); return; }
+  const dose = $('#med-dose').value.trim();
+  const daily = state.modalMed.sched === 'daily';
+  const tv = $('#med-time') ? $('#med-time').value : '';
+  if (daily && !tv) { toast('Укажите время приема'); return; }
+  const now = new Date();
+  const med = {
+    id: uid(),
+    name: name,
+    dose: dose,
+    schedule: daily ? ('ежедневно ' + tv) : '',
+    reminderId: null,
+    updatedAt: now.toISOString()
+  };
+  state.db[medOwnerKey(owner)].push(med);
+  // расписание автоматически создает напоминание: оно уведомит, если прием
+  // пропущен, и появится в колокольчике независимо от состояния его модуля
+  if (daily) {
+    const when = combineDayTime(parseDate(todayStr()), tv);
+    const dailyPassed = when.getTime() <= now.getTime();
+    const rid = uid();
+    state.db.reminders.push({
+      id: rid,
+      title: (owner === 'mom' ? 'Препарат мамы: ' : 'Лекарство: ') + name + (dose ? ' (' + dose + ')' : ''),
+      time: when.toISOString(),
+      repeat: 'daily',
+      done: false,
+      doneAt: null,
+      lastNotifiedAt: dailyPassed ? now.toISOString() : null,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString()
+    });
+    med.reminderId = rid;
+    askNotificationPermission();
+  }
+  saveDB();
+  closeModal();
+  renderAll();
+  toast(daily
+    ? 'Добавлено: ' + name + ' (напоминание в колокольчике)'
+    : 'Добавлено: ' + name);
+}
+
+function saveMedEdit(owner) {
+  const med = state.db[medOwnerKey(owner)].find((x) => x.id === state.modalMed.editId);
+  if (!med) return;
+  const name = $('#med-name').value.trim();
+  if (!name) { toast('Укажите название'); return; }
+  const dose = $('#med-dose').value.trim();
+  const daily = state.modalMed.sched === 'daily';
+  const tv = $('#med-time') ? $('#med-time').value : '';
+  if (daily && !tv) { toast('Укажите время приема'); return; }
+  med.name = name;
+  med.dose = dose;
+  med.schedule = daily ? ('ежедневно ' + tv) : '';
+  med.updatedAt = new Date().toISOString();
+  // синхронизируем автоматическое напоминание, созданное вместе с препаратом
+  const rem = med.reminderId ? state.db.reminders.find((r) => r.id === med.reminderId) : null;
+  const title = (owner === 'mom' ? 'Препарат мамы: ' : 'Лекарство: ') + name + (dose ? ' (' + dose + ')' : '');
+  if (daily) {
+    const when = combineDayTime(parseDate(todayStr()), tv).toISOString();
+    if (rem) {
+      rem.title = title;
+      rem.time = when;
+      rem.updatedAt = new Date().toISOString();
+      if (new Date(when).getTime() > Date.now()) rem.lastNotifiedAt = null; // время сместилось на будущее — напомним снова
+    } else {
+      const rid = uid();
+      state.db.reminders.push({
+        id: rid,
+        title: title,
+        time: when,
+        repeat: 'daily',
+        done: false,
+        doneAt: null,
+        lastNotifiedAt: new Date(when).getTime() <= Date.now() ? new Date().toISOString() : null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      });
+      med.reminderId = rid;
+      askNotificationPermission();
+    }
+  } else if (rem) {
+    // расписание сняли — автонапоминание больше не нужно
+    state.db.reminders = state.db.reminders.filter((r) => r.id !== rem.id);
+    med.reminderId = null;
+  }
+  saveDB();
+  closeModal();
+  renderAll();
+  toast('Сохранено: ' + name);
+}
+
+// ---- Модалка: удаление лекарства ----
+function openMedDelete(owner, id) {
+  const med = state.db[medOwnerKey(owner)].find((x) => x.id === id);
+  if (!med) return;
+  openModal('Удалить препарат?', '<p>«' + esc(med.name) + '» и история его приемов будут удалены безвозвратно.</p>', [
+    { label: 'Удалить', action: 'modal-ok', kind: 'btn-danger' },
+    { label: 'Отмена', action: 'modal-cancel', kind: 'btn-ghost' }
+  ]);
+  modalOnOk = () => {
+    state.db[medOwnerKey(owner)] = state.db[medOwnerKey(owner)].filter((x) => x.id !== id);
+    state.db.medLogs = state.db.medLogs.filter((L) => L.medId !== id);
+    if (med.reminderId) state.db.reminders = state.db.reminders.filter((r) => r.id !== med.reminderId);
+    saveDB();
+    closeModal();
+    renderAll();
+    toast('Препарат удален');
+  };
+}
+
+// ---- Купание: одна кнопка «Начать → Завершить» с таймером ----
+const activeBath = () => state.db.baths.find((b) => !b.end) || null;
+
+function bathsOnDay(day) { return state.db.baths.filter((b) => eventDay(b.start) === day); }
+
+function toggleBath() {
+  const b = activeBath();
+  const now = new Date().toISOString();
+  if (b) {
+    b.end = now;
+    b.updatedAt = now;
+    saveDB();
+    renderAll();
+    toast('Купание сохранено: ' + fmtDur(new Date(b.end) - new Date(b.start)));
+  } else {
+    state.db.baths.push({ id: uid(), start: now, end: null, updatedAt: now });
+    saveDB();
+    renderAll();
+  }
+}
+
+function renderBath() {
+  const b = activeBath();
+  const btn = $('#btn-bath');
+  const title = $('#bath-btn-title');
+  btn.classList.toggle('on', !!b);
+  if (b) {
+    title.textContent = 'Закончить купание · ' + fmtClock(Date.now() - new Date(b.start).getTime());
+  } else {
+    title.textContent = 'Начать купание';
+  }
+  $('#bath-hint').hidden = !b;
+}
+
+// ---- Тема: темная / светлая / системная ----
+function systemPrefersLight() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+}
+
 function applyTheme() {
-  const theme = state.db.settings.theme === 'light' ? 'light' : 'dark';
+  const mode = ['light', 'dark', 'system'].includes(state.db.settings.theme) ? state.db.settings.theme : 'dark';
+  const theme = mode === 'system' ? (systemPrefersLight() ? 'light' : 'dark') : mode;
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', theme === 'dark' ? '#121212' : '#F6F1EA');
-  $$('#theme-seg button').forEach((b) => b.classList.toggle('active', b.dataset.theme === theme));
+  // переключатель в заголовке настроек: одна иконка без подписи
+  // темная — луна, светлая — солнце, системная — монитор
+  const ico = mode === 'dark'
+    ? ICONS.moon.replace(/^<svg[^>]*>|<\/svg>$/g, '')
+    : (mode === 'light'
+      ? ICONS.sun.replace(/^<svg[^>]*>|<\/svg>$/g, '')
+      : ICONS.monitor.replace(/^<svg[^>]*>|<\/svg>$/g, ''));
+  const btn = $('#theme-cycle-btn');
+  $('#theme-cycle-ico').innerHTML = ico;
+  btn.setAttribute('aria-label', 'Тема: ' + { dark: 'Темная', light: 'Светлая', system: 'Системная' }[mode] + ' (переключить)');
 }
 
 function setTheme(theme) {
-  state.db.settings.theme = theme === 'light' ? 'light' : 'dark';
+  state.db.settings.theme = ['light', 'dark', 'system'].includes(theme) ? theme : 'dark';
   saveDB();
   applyTheme();
+}
+
+// Циклическое переключение: темная → светлая → системная → темная
+function cycleTheme() {
+  const order = ['dark', 'light', 'system'];
+  const cur = ['light', 'dark', 'system'].includes(state.db.settings.theme) ? state.db.settings.theme : 'dark';
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  setTheme(next);
+  toast('Тема: ' + { dark: 'темная', light: 'светлая', system: 'системная' }[next]);
+}
+
+// Смена системной темы подстраивает приложение, если выбран режим «Системная»
+if (window.matchMedia) {
+  try {
+    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+      if (state.db && state.db.settings.theme === 'system') applyTheme();
+    });
+  } catch (err) { /* старые браузеры без addEventListener на MediaQueryList */ }
 }
 
 // ---- Симптомы и связь с питанием мамы ----
@@ -725,12 +1063,21 @@ function mealsInWindow(endIso, fromH, toH) {
   });
 }
 
+// Приемы лекарств (мамы и ребенка) за fromH..toH часов ДО указанного момента
+function medsInWindow(endIso, fromH, toH) {
+  const end = new Date(endIso).getTime();
+  return state.db.medLogs.filter((L) => {
+    const t = new Date(L.time).getTime();
+    return t <= end - fromH * 3600000 && t >= end - toH * 3600000;
+  });
+}
+
 // Разбивает строку продуктов на отдельные названия
 function productTokens(meal) {
   return String(meal.products || '').split(',').map((s) => s.trim()).filter(Boolean);
 }
 
-// Продукты, чаще всего встречавшиеся за 2–12 ч до колик или сыпи (7 дней)
+// Факторы за 2–12 ч до колик или сыпи (продукты мамы + лекарства мамы и ребенка, 7 дней)
 function buildTriggers() {
   const from = startOfDay(addDays(new Date(), -6)).getTime();
   const counts = {};
@@ -739,20 +1086,28 @@ function buildTriggers() {
     if (s.type !== 'colic' && s.type !== 'rash') continue;
     if (new Date(s.time).getTime() < from) continue;
     hasSymptoms = true;
-    const seen = {}; // один продукт учитывается один раз за эпизод
+    const seen = {}; // один фактор учитывается один раз за эпизод
     for (const m of mealsInWindow(s.time, 2, 12)) {
       for (const p of productTokens(m)) {
         if (!seen[p]) {
           seen[p] = true;
-          if (!counts[p]) counts[p] = { name: p, n: 0, isNew: false };
+          if (!counts[p]) counts[p] = { name: p, n: 0, isNew: false, group: 'food' };
           counts[p].n++;
         }
         if (m.isNew && counts[p]) counts[p].isNew = true;
       }
     }
+    for (const L of medsInWindow(s.time, 2, 12)) {
+      const label = medName(L.owner, L.medId);
+      if (!label || seen['med:' + L.medId]) continue;
+      seen['med:' + L.medId] = true;
+      if (!counts['med:' + L.medId]) counts['med:' + L.medId] = { name: label, n: 0, isNew: false, group: 'med' };
+      counts['med:' + L.medId].n++;
+    }
   }
-  const items = Object.values(counts).sort((a, b) => b.n - a.n).slice(0, 6);
-  return { hasSymptoms, items };
+  const foodItems = Object.values(counts).filter((c) => c.group === 'food').sort((a, b) => b.n - a.n).slice(0, 6);
+  const medItems = Object.values(counts).filter((c) => c.group === 'med').sort((a, b) => b.n - a.n).slice(0, 6);
+  return { hasSymptoms, foodItems, medItems };
 }
 
 // ---- Напоминания ----
@@ -778,6 +1133,7 @@ function reminderDone(id) {
   saveDB();
   renderBellPopover();
   renderHeaderIcons();
+  renderMom(); // список напоминаний на вкладке «Мама»
   toast('Выполнено: ' + r.title);
 }
 
@@ -815,6 +1171,7 @@ function clearDueReminders() {
   saveDB();
   renderBellPopover();
   renderHeaderIcons();
+  renderMom();
   toast('Пропущенные напоминания очищены');
 }
 
@@ -876,6 +1233,7 @@ function checkNotifications() {
   if (changed) saveDB();
   renderBellPopover();
   renderHeaderIcons();
+  renderMom(); // блоки воды и напоминаний на вкладке «Мама» (пластина «пора выпить»)
 }
 
 // ---- Экспорт напоминания в календарь (.ics) ----
@@ -929,6 +1287,7 @@ function buildReport() {
   const feedEv = days.reduce((acc, d) => acc.concat(feedingsOnDay(d)), []);
   const dipEv = days.reduce((acc, d) => acc.concat(diapersOnDay(d)), []);
   const mealEv = days.reduce((acc, d) => acc.concat(mealsOnDay(d)), []);
+  const bathEv = days.reduce((acc, d) => acc.concat(bathsOnDay(d)), []);
   const sleepMs = days.reduce((sum, d) => sum + sleepMsOnDay(d), 0);
   const doneSleeps = days.reduce((acc, d) => acc + state.db.sleep.filter((x) => x.end && eventDay(x.start) === d).length, 0);
   const breastCount = feedEv.filter((f) => f.mode === 'breast').length;
@@ -936,6 +1295,18 @@ function buildReport() {
   const bottleMl = bottleEv.reduce((sum, f) => sum + (f.volume || 0), 0);
   const wet = dipEv.filter((d) => d.type === 'pee' || d.type === 'mixed').length;
   const dirty = dipEv.filter((d) => d.type === 'poop' || d.type === 'mixed').length;
+  const medChildEv = days.reduce((acc, d) => acc.concat(medsOnDay('child', d)), []);
+  const medMomEv = days.reduce((acc, d) => acc.concat(medsOnDay('mom', d)), []);
+  const medNameOf = (L) => medName(L.owner, L.medId);
+  const medCounts = (ev) => {
+    const by = {};
+    for (const L of ev) {
+      const nm = medNameOf(L);
+      if (!nm) continue;
+      by[nm] = (by[nm] || 0) + 1;
+    }
+    return Object.keys(by).map((k) => k + ' ×' + by[k]).join(', ');
+  };
 
   // Отклонения стула (все «покакал»/«смешанный» с нестандартной консистенцией)
   const consCounts = {};
@@ -961,6 +1332,11 @@ function buildReport() {
   lines.push('ПОДГУЗНИКИ: мокрые в среднем ' + avg(wet / N) + ' за сутки, грязные ' + avg(dirty / N) + ' за сутки');
   const consText = Object.keys(consCounts).map((k) => CONS_LABEL[k].toLowerCase() + ' ×' + consCounts[k]).join(', ');
   lines.push('СТУЛ: ' + (consText ? 'отклонения за период: ' + consText : 'обычный, без отклонений'));
+  lines.push('КУПАНИЕ: ' + (bathEv.length
+    ? bathEv.map((b) => fmtT(b.start) + ' (' + fmtDur(new Date(b.end || b.start).getTime() - new Date(b.start).getTime()) + ', ' + dateRu(eventDay(b.start)) + ')').join(', ')
+    : 'не отмечено'));
+  lines.push('ЛЕКАРСТВА РЕБЕНКА: ' + (medCounts(medChildEv) || 'не отмечено'));
+  lines.push('ЛЕКАРСТВА МАМЫ: ' + (medCounts(medMomEv) || 'не отмечено'));
   const reactText = reactions.map((m) =>
     REACT_LABEL[m.reaction].toLowerCase() + ' — после «' + m.products + '» (' + MEAL_LABEL[m.mealType].toLowerCase() + ', ' + dateRu(eventDay(m.time)) + ')'
   ).join('; ');
@@ -974,8 +1350,11 @@ function buildReport() {
     ? Object.keys(sympCounts).map((k) => SYMPTOM_LABEL[k].toLowerCase() + ' ×' + sympCounts[k]).join(', ')
     : 'не отмечено'));
   const trig = buildTriggers();
-  lines.push('ВОЗМОЖНЫЕ ТРИГГЕРЫ ПИТАНИЯ (за 2–12 ч до колик/сыпи, 7 дней): ' + (trig.items.length
-    ? trig.items.map((it) => it.name + ' ×' + it.n + (it.isNew ? ' (новый продукт)' : '')).join(', ')
+  lines.push('ВОЗМОЖНЫЕ ТРИГГЕРЫ ПИТАНИЯ (за 2–12 ч до колик/сыпи, 7 дней): ' + (trig.foodItems.length
+    ? trig.foodItems.map((it) => it.name + ' ×' + it.n + (it.isNew ? ' (новый продукт)' : '')).join(', ')
+    : 'не отмечено'));
+  lines.push('ВОЗМОЖНЫЕ ТРИГГЕРЫ — ЛЕКАРСТВА/ВИТАМИНЫ (за 2–12 ч до колик/сыпи, 7 дней): ' + (trig.medItems.length
+    ? trig.medItems.map((it) => it.name + ' ×' + it.n).join(', ')
     : 'не отмечено'));
   lines.push('');
   const now = new Date();
@@ -1105,9 +1484,15 @@ function reminderDayLabel(d) {
   return parseDate(day).toLocaleDateString('ru-RU', { weekday: 'short', day: '2-digit', month: '2-digit' });
 }
 
-function togglePopover(name) {
-  const btn = $('#hbtn-' + name);
-  const pop = $('#pop-' + name);
+function togglePopover(name, btnEl) {
+  // «noise» и «bell» есть в двух шапках — открываем поповер в той,
+  // где нажата кнопка (шапка малыша / шапка мамы)
+  const inMom = !!(btnEl && btnEl.closest('#mom-header'));
+  const isDual = name === 'noise' || name === 'bell';
+  const btn = btnEl || (isDual ? $('#hbtn-' + name) : $('#hbtn-' + name));
+  const pop = isDual
+    ? $('#pop-' + name + (inMom ? '-mom' : ''))
+    : $('#pop-' + name);
   if (!btn || !pop || btn.hidden) return;
   const wasOpen = !pop.hidden;
   closePopovers();
@@ -1119,45 +1504,103 @@ function togglePopover(name) {
   if (name === 'bell') {
     state.popBellTab = reminderDueList().length ? 'due' : 'up';
     renderBellPopover();
+    renderMomBellPopover();
   }
 }
 
 function closePopovers() {
+  closeCtxMenu();
   const scrim = $('#pop-scrim');
   if (scrim) scrim.hidden = true;
-  for (const n of ['noise', 'water', 'bell']) {
+  for (const n of ['noise', 'water', 'bell', 'noise-mom', 'bell-mom']) {
     const pop = $('#pop-' + n);
-    const btn = $('#hbtn-' + n);
     if (pop) pop.hidden = true;
-    if (btn) {
-      btn.classList.remove('open');
-      btn.setAttribute('aria-expanded', 'false');
+    const base = n.replace('-mom', '');
+    for (const btn of [$('#hbtn-' + base), $('#mmbtn-' + base)]) {
+      if (btn) {
+        btn.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+      }
     }
   }
 }
 
-// ---- Шапка: видимость модулей и значки-индикаторы ----
+// ---- Контекстное меню «⋯» (маленький поповер без размытия фона) ----
+let ctxAnchor = null; // кнопка, к которой приянкорено меню (для toggle)
+
+function toggleCtxMenu(anchorEl, itemsHtml) {
+  if (ctxAnchor === anchorEl && !$('#ctx-menu').hidden) { closeCtxMenu(); return; }
+  openCtxMenu(anchorEl, itemsHtml);
+}
+
+function openCtxMenu(anchorEl, itemsHtml) {
+  const menu = $('#ctx-menu');
+  const scrim = $('#ctx-scrim');
+  closePopovers();
+  menu.innerHTML = itemsHtml;
+  menu.hidden = false;
+  scrim.hidden = false;
+  ctxAnchor = anchorEl;
+  // позиционируем под кнопкой, выравнивая по правому краю; при нехватке места снизу — над кнопкой
+  menu.style.left = '0px';
+  menu.style.top = '0px';
+  const r = anchorEl.getBoundingClientRect();
+  const mw = menu.offsetWidth, mh = menu.offsetHeight;
+  let left = r.right - mw;
+  if (left < 8) left = 8;
+  if (left + mw > window.innerWidth - 8) left = window.innerWidth - 8 - mw;
+  let top = r.bottom + 6;
+  if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+  menu.style.left = Math.round(left) + 'px';
+  menu.style.top = Math.round(top) + 'px';
+}
+
+function closeCtxMenu() {
+  const menu = $('#ctx-menu');
+  if (menu && !menu.hidden) menu.hidden = true;
+  const scrim = $('#ctx-scrim');
+  if (scrim && !scrim.hidden) scrim.hidden = true;
+  ctxAnchor = null;
+}
+
+// ---- Шапки (малыш и мама): видимость модулей и значки-индикаторы ----
 function renderHeaderIcons() {
   const mod = state.db.settings.modules;
-  $('#hbtn-noise').hidden = !mod.noise;
-  $('#hbtn-water').hidden = !mod.water;
-  $('#hbtn-bell').hidden = !mod.bell;
-  $('#hbtn-noise').classList.toggle('playing', !!Noise.playing);
-  $('#ind-water').hidden = !waterMissed();
   const dueN = reminderDueList().length;
+  const playing = !!Noise.playing;
+  // шапка малыша
+  $('#hbtn-noise').hidden = !mod.noise;
+  $('#hbtn-bell').hidden = !mod.bell;
+  $('#hbtn-noise').classList.toggle('playing', playing);
   const ind = $('#ind-bell');
   ind.hidden = !dueN;
   ind.textContent = dueN > 1 ? String(dueN) : '';
+  // шапка мамы
+  const mmNoise = $('#mmbtn-noise'), mmBell = $('#mmbtn-bell'), mind = $('#mind-bell');
+  mmNoise.hidden = !mod.noise;
+  mmBell.hidden = !mod.bell;
+  mmNoise.classList.toggle('playing', playing);
+  mind.hidden = !dueN;
+  mind.textContent = dueN > 1 ? String(dueN) : '';
 }
 
-// ---- Поповер: белый шум ----
+// ---- Поповер: белый шум (две шапки — малыша и мамы) ----
 function renderNoiseUI() {
   const kind = state.noiseKind;
-  $$('#pop-noise .pop-track').forEach((b) => b.classList.toggle('active', b.dataset.kind === kind));
-  const btn = $('#btn-noise-play');
-  btn.className = 'btn btn-block ' + (Noise.playing ? 'btn-danger' : 'btn-primary');
-  btn.innerHTML = (Noise.playing ? I('stop') : I('play')) + (Noise.playing ? 'Остановить' : 'Включить');
-  $('#hbtn-noise').classList.toggle('playing', !!Noise.playing);
+  const playing = !!Noise.playing;
+  for (const popId of ['#pop-noise', '#pop-noise-mom']) {
+    $$(popId + ' .pop-track').forEach((b) => b.classList.toggle('active', b.dataset.kind === kind));
+  }
+  const inner = (playing ? I('stop') : I('play')) + (playing ? 'Остановить' : 'Включить');
+  for (const btnId of ['#btn-noise-play', '#btn-noise-play-mom']) {
+    const btn = $(btnId);
+    if (!btn) continue;
+    btn.className = 'btn btn-block ' + (playing ? 'btn-danger' : 'btn-primary');
+    btn.innerHTML = inner;
+  }
+  $('#hbtn-noise').classList.toggle('playing', playing);
+  const mmNoise = $('#mmbtn-noise');
+  if (mmNoise) mmNoise.classList.toggle('playing', playing);
 }
 
 function toggleNoise() {
@@ -1175,16 +1618,212 @@ function setNoiseKind(kind) {
   renderNoiseUI();
 }
 
-// ---- Поповер: вода для мамы ----
-function renderWaterPopover() {
-  const w = state.db.water[todayStr()] || 0;
-  const goal = waterGoal();
-  $('#pw-count').textContent = w;
-  $('#pw-goal').textContent = goal;
-  $('#water-dots-pop').innerHTML = Array.from({ length: goal }, (_, i) =>
-    '<span class="dot' + (i < Math.min(w, goal) ? ' full' : '') + '"></span>'
-  ).join('');
-  $('#pw-plate').hidden = !waterMissed();
+// ---- Вкладка «Мама»: шапка, вода, лекарства, заметки ----
+function renderMom() {
+  const mod = state.db.settings.modules;
+
+  // шапка мамы: видимость иконок как у малыша
+  $('#mmbtn-noise').hidden = !mod.noise;
+  $('#mmbtn-bell').hidden = !mod.bell;
+  $('#mmbtn-noise').classList.toggle('playing', !!Noise.playing);
+  const dueN = reminderDueList().length;
+  $('#mind-bell').hidden = !dueN;
+  $('#mind-bell').textContent = dueN > 1 ? String(dueN) : '';
+
+  $('#mom-meals-card').hidden = false; // питание мамы всегда доступно
+  $('#mom-water-card').hidden = !mod.water;
+  if (mod.water) {
+    const w = state.db.water[todayStr()] || 0;
+    const goal = waterGoal();
+    $('#mom-water-count').textContent = w;
+    $('#mom-water-goal').textContent = goal;
+    $('#mom-water-dots').innerHTML = Array.from({ length: goal }, (_, i) =>
+      '<span class="dot' + (i < Math.min(w, goal) ? ' full' : '') + '"></span>'
+    ).join('');
+    $('#mom-water-plate').hidden = !waterMissed();
+  }
+
+  $('#meds-mom-card').hidden = !mod.medsmom;
+  if (mod.medsmom) renderMedsList('mom');
+
+  $('#mom-notes-card').hidden = !mod.notes;
+  if (mod.notes) renderNotes();
+  renderMomBellPopover();
+}
+
+// ---- Заметки: список, добавление, просмотр, правка, удаление ----
+function noteById(id) { return state.db.notes.find((n) => n.id === id) || null; }
+
+function noteFirstLine(n) {
+  return n.text.split('\n').map((s) => s.trim()).find(Boolean) || 'Пустая заметка';
+}
+
+function noteMeta(n) {
+  return dateRu(eventDay(n.updatedAt)) + ', ' + clockStr(new Date(n.updatedAt)) +
+    (n.updatedAt !== n.createdAt ? ' · изменена' : '');
+}
+
+function renderNotes() {
+  const body = $('#notes-body');
+  if (!body) return;
+  const ui = state.notesUI;
+  // не перестраиваем открытую форму, пока поле ввода в фокусе — иначе собьется набор текста
+  const taFocused = $('#note-text');
+  if (taFocused && document.activeElement === taFocused && (ui.mode === 'add' || ui.mode === 'edit')) return;
+  const count = state.db.notes.length;
+  $('#notes-count').textContent = count
+    ? count + ' ' + plural(count, 'заметка', 'заметки', 'заметок')
+    : '';
+
+  // форма добавления/правки
+  if (ui.mode === 'add' || ui.mode === 'edit') {
+    const note = ui.mode === 'edit' ? noteById(ui.id) : null;
+    if (note || ui.mode === 'add') {
+      body.innerHTML =
+        '<textarea class="notes-area" id="note-text" maxlength="5000" placeholder="Текст заметки…">' + esc(note ? note.text : '') + '</textarea>' +
+        '<div class="notes-btns">' +
+        '<button type="button" class="btn btn-primary" data-action="note-save">Сохранить</button>' +
+        '<button type="button" class="btn btn-ghost" data-action="note-cancel">Отмена</button>' +
+        '</div>';
+      return;
+    }
+    ui.mode = 'list'; // заметка не найдена — возвращаемся к списку
+  }
+
+  // просмотр заметки целиком
+  if (ui.mode === 'view') {
+    const note = noteById(ui.id);
+    if (note) {
+      body.innerHTML =
+        '<div class="note-full">' + esc(note.text) + '</div>' +
+        '<div class="note-meta">Создана: ' + noteMeta(note) + '</div>' +
+        '<div class="notes-btns">' +
+        '<button type="button" class="btn btn-primary" data-action="note-edit" data-id="' + note.id + '">' + I('edit') + 'Редактировать</button>' +
+        '<button type="button" class="btn btn-danger" data-action="note-del" data-id="' + note.id + '">' + I('trash') + 'Удалить</button>' +
+        '</div>' +
+        '<button type="button" class="btn btn-ghost btn-block" data-action="note-back" style="margin-top:10px">К списку</button>';
+      return;
+    }
+    ui.mode = 'list';
+  }
+
+  // список заметок + кнопка добавления (новые сверху)
+  body.innerHTML = (count
+    ? state.db.notes.map((n) => {
+        const first = noteFirstLine(n);
+        return '<div class="note-item" data-id="' + n.id + '">' +
+        '<div class="note-item-body" data-action="note-open" data-id="' + n.id + '">' +
+        '<div class="note-item-title">' + esc(first.length > 64 ? first.slice(0, 64) + '…' : first) + '</div>' +
+        '<div class="note-meta">' + noteMeta(n) + '</div>' +
+        '</div>' +
+        '<button type="button" class="icon-btn" data-action="note-menu" data-id="' + n.id + '" aria-label="Меню заметки">' + I('dots') + '</button>' +
+        '</div>';
+      }).join('')
+    : '<p class="hint" style="margin:2px 0 4px">Заметок пока нет — заведите первую: вопросы врачу, список покупок, наблюдения.</p>') +
+    '<button type="button" class="btn btn-primary btn-block" data-action="note-add" style="margin-top:10px">' + I('plus') + 'Добавить заметку</button>';
+}
+
+function saveNote() {
+  const ta = $('#note-text');
+  const text = ta ? ta.value.trim() : '';
+  if (!text) { toast('Введите текст заметки'); return; }
+  const now = new Date().toISOString();
+  if (state.notesUI.mode === 'edit') {
+    const n = noteById(state.notesUI.id);
+    if (!n) { state.notesUI = { mode: 'list', id: null }; renderMom(); return; }
+    n.text = text.slice(0, 5000);
+    n.updatedAt = now;
+    toast('Заметка сохранена');
+  } else {
+    state.db.notes.unshift({ id: uid(), text: text.slice(0, 5000), createdAt: now, updatedAt: now });
+    toast('Заметка добавлена');
+  }
+  saveDB();
+  state.notesUI = { mode: 'list', id: null };
+  renderMom();
+}
+
+function openNoteDelete(id) {
+  const n = noteById(id);
+  if (!n) return;
+  const first = noteFirstLine(n).slice(0, 60);
+  openModal('Удалить заметку?', '<p>«' + esc(first) + (first.length >= 60 ? '…' : '') + '» будет удалена безвозвратно.</p>', [
+    { label: 'Удалить', action: 'modal-ok', kind: 'btn-danger' },
+    { label: 'Отмена', action: 'modal-cancel', kind: 'btn-ghost' }
+  ]);
+  modalOnOk = () => {
+    state.db.notes = state.db.notes.filter((x) => x.id !== id);
+    saveDB();
+    state.notesUI = { mode: 'list', id: null };
+    closeModal();
+    renderMom();
+    toast('Заметка удалена');
+  };
+}
+
+// Поповер колокольчика в шапке мамы: те же вкладки, что и у малыша
+function renderMomBellPopover() {
+  const due = reminderDueList();
+  const up = reminderUpcomingList();
+  const meta = (it) =>
+    reminderDayLabel(new Date(it.occ)) + ', ' + clockStr(new Date(it.occ)) + (it.r.repeat === 'daily' ? ' · каждый день' : '');
+  let html = '';
+  if (due.length) {
+    html += '<div class="pop-list">' + due.map((it) =>
+      '<div class="rem-item sm due" data-id="' + it.r.id + '">' +
+      '<div class="rem-body"><div class="rem-title">' + esc(it.r.title) + '</div>' +
+      '<div class="rem-meta">' + meta(it) + '</div></div>' +
+      '<button type="button" class="icon-btn ok" data-action="reminder-done" aria-label="Выполнено">' + I('check') + '</button>' +
+      '</div>'
+    ).join('') + '</div>';
+    html += '<button type="button" class="btn btn-ghost btn-block" data-action="bell-clear-due" style="margin-top:6px">Очистить все</button>';
+  }
+  html += '<div class="pop-list">' + (up.length ? up.map((it) =>
+    '<div class="rem-item sm" data-id="' + it.r.id + '">' +
+    '<div class="rem-body"><div class="rem-title">' + esc(it.r.title) + '</div>' +
+    '<div class="rem-meta">' + meta(it) + '</div></div>' +
+    '<button type="button" class="icon-btn" data-action="reminder-ics" aria-label="Добавить в календарь (.ics)">' + I('calendar') + '</button>' +
+    '<button type="button" class="icon-btn danger" data-action="reminder-del" aria-label="Удалить напоминание">' + I('trash') + '</button>' +
+    '</div>'
+  ).join('') : '<p class="hint" style="margin:2px 0 4px">Запланированных напоминаний нет.</p>') + '</div>';
+  html += '<button type="button" class="btn btn-primary btn-block" data-action="reminder-add" style="margin-top:6px">' + I('plus') + 'Добавить напоминание</button>';
+  $('#pop-bell-mom').innerHTML = html;
+}
+
+// ---- Лекарства: список препаратов с кнопкой «Принял»/«Выпила» ----
+function renderMedsList(owner) {
+  const key = medOwnerKey(owner);
+  const list = $('#meds-' + (owner === 'mom' ? 'mom' : 'child') + '-list');
+  const today = medsOnDay(owner, todayStr());
+  $('#meds-' + (owner === 'mom' ? 'mom' : 'child') + '-today').textContent = today.length
+    ? 'Сегодня: ' + today.length + ' ' + plural(today.length, 'прием', 'приема', 'приемов')
+    : 'Сегодня: —';
+  if (!list) return;
+  if (!state.db[key].length) {
+    list.innerHTML = '<p class="hint" style="margin:2px 0 6px">' + (owner === 'mom'
+      ? 'Препараты не добавлены — добавьте витамины или обезболивающие, чтобы фиксировать приемы одним тапом.'
+      : 'Лекарства не добавлены — например, Витамин D3 или Эспумизан.') + '</p>';
+    return;
+  }
+  list.innerHTML = state.db[key].map((med) => {
+    const last = lastMedTake(med.id);
+    const takenCount = today.filter((L) => L.medId === med.id).length;
+    const takenToday = takenCount > 0;
+    return '<div class="med-item" data-id="' + med.id + '">' +
+      '<div class="med-body">' +
+      '<div class="med-title">' + esc(med.name) + '</div>' +
+      '<div class="med-meta">' +
+      (med.dose ? esc(med.dose) + ' · ' : '') +
+      (med.schedule ? esc(med.schedule) + ' · ' : '') +
+      (takenToday
+        ? (owner === 'mom' ? 'сегодня выпила' : 'сегодня принят') + (takenCount > 1 ? ' · ' + takenCount + ' ' + plural(takenCount, 'раз', 'раза', 'раз') : '')
+        : (last ? 'последний прием ' + fmtT(last) : 'приемов пока не было')) +
+      '</div></div>' +
+      '<button type="button" class="med-take' + (takenToday ? ' taken' : '') + '" data-action="med-take" data-owner="' + owner + '" data-id="' + med.id + '">' +
+      I('check') + (takenToday ? 'Принято' : 'Принять') + '</button>' +
+      '<button type="button" class="icon-btn" data-action="med-menu" data-owner="' + owner + '" data-id="' + med.id + '" aria-label="Меню: ' + esc(med.name) + '">' + I('dots') + '</button>' +
+      '</div>';
+  }).join('');
 }
 
 // ---- Поповер: напоминания (вкладки «Пропущенные» / «Запланированные») ----
@@ -1290,6 +1929,17 @@ function renderHome() {
   }
 
   renderSymptomsSummary();
+
+  // Видимость блоков по модулям
+  const mod = state.db.settings.modules;
+  $('#meds-child-card').hidden = !mod.medschild;
+  if (mod.medschild) renderMedsList('child');
+  $('#bath-card').hidden = !mod.bath;
+  if (mod.bath) {
+    const n = bathsOnDay(todayStr()).length;
+    $('#bath-today').textContent = n ? 'Сегодня: ' + n + ' ' + plural(n, 'купание', 'купания', 'купаний') : 'Сегодня: —';
+    renderBath();
+  }
 }
 
 // ---- Дневник: лента событий ----
@@ -1300,6 +1950,22 @@ function feedItemsForDay(day) {
   for (const d of state.db.diapers) if (eventDay(d.time) === day) items.push({ kind: 'diaper', t: new Date(d.time).getTime(), ev: d });
   for (const m of state.db.meals) if (eventDay(m.time) === day) items.push({ kind: 'meal', t: new Date(m.time).getTime(), ev: m });
   for (const y of state.db.symptoms) if (eventDay(y.time) === day) items.push({ kind: 'symptom', t: new Date(y.time).getTime(), ev: y });
+  // события ребенка: купание
+  if (state.db.settings.modules.bath) {
+    for (const b of state.db.baths) if (eventDay(b.start) === day) items.push({ kind: 'bath', t: new Date(b.start).getTime(), ev: b });
+  }
+  // приемы лекарств ребенка и мамы
+  if (state.db.settings.modules.medschild) {
+    for (const L of state.db.medLogs) if (L.owner === 'child' && eventDay(L.time) === day) items.push({ kind: 'medchild', t: new Date(L.time).getTime(), ev: L });
+  }
+  if (state.db.settings.modules.medsmom) {
+    for (const L of state.db.medLogs) if (L.owner === 'mom' && eventDay(L.time) === day) items.push({ kind: 'medmom', t: new Date(L.time).getTime(), ev: L });
+  }
+  // вода мамы — одна строка за день (модуль воды)
+  if (state.db.settings.modules.water) {
+    const w = state.db.water[day] || 0;
+    if (w > 0) items.push({ kind: 'water', t: startOfDay(parseDate(day)).getTime() + 12 * 3600000, ev: { id: 'water-' + day, count: w, day: day } });
+  }
   items.sort((x, y) => y.t - x.t); // свежие сверху
   return items;
 }
@@ -1335,14 +2001,41 @@ function renderFeedItem(it) {
     icon = e.type === 'colic' ? I('wind') : (e.type === 'crying' ? I('rain') : (e.type === 'rash' ? I('spots') : I('droplet')));
     title = SYMPTOM_LABEL[e.type];
     meta = fmtT(e.time);
-    // автоматическая связь с питанием: еда мамы за 2–12 ч до симптома
+    // умная связка: еда мамы + лекарства мамы и ребенка за 2–12 ч до симптома
     const prods = [];
     for (const m of mealsInWindow(e.time, 2, 12)) {
       for (const p of productTokens(m)) if (!prods.includes(p)) prods.push(p);
     }
-    extra = '<div class="trig-line">' + (prods.length
-      ? 'Еда мамы за 2–12 ч до: ' + esc(prods.join(', '))
-      : 'За 2–12 ч до симптома еда мамы не отмечена') + '</div>';
+    const medsTaken = [];
+    for (const L of medsInWindow(e.time, 2, 12)) {
+      const nm = medName(L.owner, L.medId);
+      if (nm && !medsTaken.includes(nm)) medsTaken.push(nm + (L.owner === 'mom' ? ' (мама)' : ' (ребенок)'));
+    }
+    let ctx = '';
+    if (prods.length) ctx += 'Еда мамы за 2–12 ч до: ' + esc(prods.join(', ')) + '. ';
+    if (medsTaken.length) ctx += 'Лекарства за 2–12 ч до: ' + esc(medsTaken.join(', ')) + '.';
+    extra = '<div class="trig-line">' + (ctx
+      ? ctx.trim()
+      : 'За 2–12 ч до симптома еда и лекарства не отмечены') + '</div>';
+  } else if (it.kind === 'bath') {
+    cls = 'info';
+    icon = I('bath');
+    title = 'Купание';
+    const dur = (e.end ? new Date(e.end).getTime() : Date.now()) - new Date(e.start).getTime();
+    meta = fmtT(e.start) + ' — ' + (e.end ? fmtT(e.end) : 'еще идет') + ' · ' + fmtDur(dur);
+    if (!e.end) badge = '<span class="fi-badge live">идет</span>';
+  } else if (it.kind === 'medchild' || it.kind === 'medmom') {
+    cls = 'mint';
+    icon = I('pill');
+    const nm = medName(e.owner, e.medId);
+    const med = state.db[medOwnerKey(e.owner)].find((x) => x.id === e.medId);
+    title = (it.kind === 'medmom' ? 'Препарат мамы' : 'Лекарство ребенка') + ' · ' + (nm || '?');
+    meta = (med && med.dose ? med.dose + ' · ' : '') + fmtT(e.time);
+  } else if (it.kind === 'water') {
+    cls = 'info';
+    icon = I('glass');
+    title = 'Вода мамы';
+    meta = e.count + ' ' + plural(e.count, 'стакан', 'стакана', 'стаканов') + ' за день';
   } else {
     cls = 'info'; icon = I('meal');
     title = MEAL_LABEL[e.mealType] + ' мамы';
@@ -1363,6 +2056,7 @@ function renderFeedItem(it) {
 }
 
 function renderDiary() {
+  // листалка даты — над подвкладками, общий для ленты и статистики
   const day = state.diaryDate;
   const t = todayStr();
   let label = fmtDateHuman(day);
@@ -1371,10 +2065,17 @@ function renderDiary() {
   $('#day-label').textContent = label;
   $('#day-sub').textContent = dateRu(day);
   $('#btn-day-next').disabled = day >= t;
+
+  // подвкладки: Лента | Статистика и Отчет
+  state.diarySub = state.diarySub === 'stats' ? 'stats' : 'feed';
+  $$('#diary-subtabs button').forEach((b) => b.classList.toggle('active', b.dataset.subtab === state.diarySub));
+  $('#diary-feed-view').hidden = state.diarySub !== 'feed';
+  $('#diary-stats-view').hidden = state.diarySub !== 'stats';
+  if (state.diarySub === 'stats') { renderStats(day); return; }
   const items = feedItemsForDay(day);
   $('#feed-list').innerHTML = items.length
     ? '<div class="card feed-card">' + items.map(renderFeedItem).join('') + '</div>'
-    : '<div class="card empty">' + I('clock') + '<p><b>Записей за этот день нет</b></p><p class="hint">Добавляйте события на вкладке «Главная», а приемы пищи мамы — кнопкой «Добавить прием пищи».</p></div>';
+    : '<div class="card empty">' + I('clock') + '<p><b>Записей за этот день нет</b></p><p class="hint">События ребенка отмечаются на вкладке «Ребенок», приемы пищи, вода и лекарства мамы — на вкладке «Мама».</p></div>';
 }
 
 // ---- Статистика ----
@@ -1383,8 +2084,10 @@ function statCard(icon, cls, cap, val, sub) {
     '<div class="s-val ' + cls + '">' + val + '</div><div class="s-sub">' + sub + '</div></div>';
 }
 
-function renderStats() {
-  const t = todayStr();
+function renderStats(day) {
+  const t = day || todayStr();
+  const isToday = t === todayStr();
+  const dayTitle = isToday ? 'Сегодня' : dateRu(t);
   const sleepsToday = state.db.sleep.filter((s) => eventDay(s.start) === t);
   const feeds = feedingsOnDay(t);
   const bottleMl = feeds.filter((f) => f.mode === 'bottle').reduce((sum, f) => sum + (f.volume || 0), 0);
@@ -1393,12 +2096,14 @@ function renderStats() {
   const dirty = dips.filter((d) => d.type !== 'pee').length;
   const water = state.db.water[t] || 0;
   $('#stats-today').innerHTML =
-    '<h2 class="page-title">Сегодня</h2>' +
+    '<h2 class="page-title">' + dayTitle + '</h2>' +
     '<div class="stat-grid">' +
     statCard(I('moon'), 'lav', 'Сон', fmtDur(sleepMsOnDay(t)), sleepsToday.length + ' ' + plural(sleepsToday.length, 'сон', 'сна', 'снов')) +
     statCard(I('heart'), 'accent', 'Кормления', String(feeds.length), 'бутылочка: ' + bottleMl + ' мл') +
     statCard(I('droplet'), 'mint', 'Подгузники', String(wet + dirty), wet + ' мокрых · ' + dirty + ' грязных') +
-    statCard(I('glass'), 'info', 'Вода мамы', String(water), 'из ' + waterGoal() + ' ' + plural(waterGoal(), 'стакана', 'стаканов', 'стаканов')) +
+    (state.db.settings.modules.water
+      ? statCard(I('glass'), 'info', 'Вода мамы', String(water), 'из ' + waterGoal() + ' ' + plural(waterGoal(), 'стакана', 'стаканов', 'стаканов'))
+      : statCard(I('bath'), 'info', 'Купание', String(state.db.settings.modules.bath ? bathsOnDay(t).length : 0), 'за ' + (isToday ? 'сегодня' : 'день'))) +
     '</div>';
   renderCharts();
   renderTriggers();
@@ -1445,24 +2150,37 @@ function renderCharts() {
     '<div class="legend"><span><i class="sw wet"></i>мокрые</span><span><i class="sw dirty"></i>грязные</span></div></div>';
 }
 
-// ---- Статистика: возможные триггеры питания ----
+// ---- Статистика: возможные триггеры питания и лекарств ----
 function renderTriggers() {
   const res = buildTriggers();
-  let inner;
-  if (!res.items.length) {
-    inner = '<p class="hint" style="margin:0">' + (res.hasSymptoms
+  let foodInner;
+  if (!res.foodItems.length) {
+    foodInner = '<p class="hint" style="margin:0">' + (res.hasSymptoms
       ? 'Перед приступами не найдено приемов пищи мамы за 2–12 часов.'
       : 'Колик и сыпи за последние 7 дней не зафиксировано.') + '</p>';
   } else {
-    inner = '<div class="trig-list">' + res.items.map((it) =>
+    foodInner = '<div class="trig-list">' + res.foodItems.map((it) =>
       '<span class="trig-chip' + (it.isNew ? ' new' : '') + '">' + esc(it.name) +
       ' <b>×' + it.n + '</b>' + (it.isNew ? '<i>новый</i>' : '') + '</span>'
+    ).join('') + '</div>';
+  }
+  let medInner;
+  if (!res.medItems.length) {
+    medInner = '<p class="hint" style="margin:0">' + (res.hasSymptoms
+      ? 'Перед приступами не найдено приемов лекарств или витаминов за 2–12 часов.'
+      : 'Лекарств и витаминов в окне анализа нет — не отмечено и колик/сыпи.') + '</p>';
+  } else {
+    medInner = '<div class="trig-list">' + res.medItems.map((it) =>
+      '<span class="trig-chip">' + esc(it.name) + ' <b>×' + it.n + '</b></span>'
     ).join('') + '</div>';
   }
   $('#stats-triggers').innerHTML =
     '<div class="card"><div class="card-head"><h2>' + I('alert') + 'Возможные триггеры питания</h2></div>' +
     '<p class="hint" style="margin:0 0 10px">Продукты из рациона мамы, которые чаще всего встречались за 2–12 часов до приступов колик или сыпи (последние 7 дней).</p>' +
-    inner + '</div>';
+    foodInner + '</div>' +
+    '<div class="card"><div class="card-head"><h2>' + I('pill') + 'Возможные триггеры — лекарства и витамины</h2></div>' +
+    '<p class="hint" style="margin:0 0 10px">Препараты мамы и ребенка, принятые за 2–12 часов до приступов колик или сыпи (последние 7 дней).</p>' +
+    medInner + '</div>';
 }
 
 // ---- Настройки ----
@@ -1470,27 +2188,43 @@ function renderSettings() {
   $('#set-name').value = state.db.settings.babyName;
   $('#set-birth').value = state.db.settings.birthDate;
   $('#age-hint').textContent = 'Сейчас: ' + ageText() + ' · дата рождения ' + dateRu(state.db.settings.birthDate);
-  // вода: цель + переключатель напоминаний (счетчик — в поповере шапки)
-  $$('#water-goal-seg button').forEach((b) => b.classList.toggle('active', Number(b.dataset.goal) === waterGoal()));
+
+  // модули: тумблеры (аккордеон с настройками — у воды)
+  for (const name of ['noise', 'water', 'bell', 'bath', 'medschild', 'medsmom', 'notes']) {
+    const row = $('#mod-item-' + name + ' .mod-row');
+    if (!row) continue;
+    const on = !!state.db.settings.modules[name];
+    row.classList.toggle('on', on);
+    row.setAttribute('aria-checked', on ? 'true' : 'false');
+  }
+
+  // настройки воды внутри аккордеона: активны только при включенном модуле
+  const waterOn = !!state.db.settings.modules.water;
+  $$('#water-goal-seg button').forEach((b) => {
+    b.classList.toggle('active', Number(b.dataset.goal) === waterGoal());
+    b.disabled = !waterOn;
+  });
   const sw = $('#water-remind-switch');
   sw.classList.toggle('on', !!state.db.settings.waterRemind);
   sw.setAttribute('aria-checked', state.db.settings.waterRemind ? 'true' : 'false');
-  // модули верхней панели
-  for (const name of ['noise', 'water', 'bell']) {
-    const el = $('#mod-' + name);
-    const on = !!state.db.settings.modules[name];
-    el.classList.toggle('on', on);
-    el.setAttribute('aria-checked', on ? 'true' : 'false');
-  }
+  sw.style.opacity = waterOn ? '' : '.45';
+  sw.style.pointerEvents = waterOn ? '' : 'none';
+  const caret = $('#mod-item-water .mod-caret');
+  const waterItem = $('#mod-item-water');
+  caret.setAttribute('aria-expanded', waterItem.classList.contains('open') ? 'true' : 'false');
+  caret.style.opacity = waterOn ? '' : '.45';
+  caret.style.pointerEvents = waterOn ? '' : 'none';
+  // аккордеон воды автоматически закрывается при выключении модуля
+  if (!waterOn) waterItem.classList.remove('open');
 }
 
 function renderAll() {
   renderHome();
+  renderMom();
   renderDiary();
-  renderStats();
+  renderStats(state.diaryDate);
   renderSettings();
   renderNoiseUI();
-  renderWaterPopover();
   renderBellPopover();
   renderHeaderIcons();
 }
@@ -1498,6 +2232,7 @@ function renderAll() {
 // ---- Модалки: редактирование времени ----
 function eventTitle(kind, e) {
   if (kind === 'sleep') return 'Сон';
+  if (kind === 'bath') return 'Купание';
   if (kind === 'feed') {
     return e.mode === 'breast'
       ? 'Грудь · ' + (e.side === 'left' ? 'левая' : 'правая')
@@ -1516,7 +2251,7 @@ function combineDayTime(base, hhmm) {
 function openEditModal(kind, id) {
   const ev = findEvent(kind, id);
   if (!ev) return;
-  const isInterval = kind === 'sleep' || (kind === 'feed' && ev.mode === 'breast');
+  const isInterval = kind === 'sleep' || kind === 'bath' || (kind === 'feed' && ev.mode === 'breast');
   let body = '';
   if (isInterval) {
     body = '<div class="time-row">' +
@@ -1537,7 +2272,7 @@ function openEditModal(kind, id) {
 function saveEdit(kind, id) {
   const ev = findEvent(kind, id);
   if (!ev) { closeModal(); return; }
-  if (kind === 'sleep' || (kind === 'feed' && ev.mode === 'breast')) {
+  if (kind === 'sleep' || kind === 'bath' || (kind === 'feed' && ev.mode === 'breast')) {
     const sv = $('#edit-start').value;
     if (!sv) { toast('Укажите время начала'); return; }
     const base = new Date(ev.start);
@@ -1550,7 +2285,7 @@ function saveEdit(kind, id) {
       if (ne.getTime() <= ns.getTime()) ne = addDays(ne, 1); // конец на следующие сутки
       const maxMs = kind === 'sleep' ? 24 * 3600000 : 6 * 3600000;
       if (ne.getTime() - ns.getTime() > maxMs) {
-        toast(kind === 'sleep' ? 'Сон не может длиться больше 24 часов' : 'Кормление не может длиться больше 6 часов');
+        toast(kind === 'sleep' ? 'Сон не может длиться больше 24 часов' : 'Запись не может длиться больше 6 часов');
         return;
       }
       if (ne.getTime() - ns.getTime() < 60000) { toast('Длительность меньше минуты'); return; }
@@ -1595,11 +2330,11 @@ function openDeleteModal(kind, id) {
 }
 
 // ---- Модалка: прием пищи мамы ----
+// Реакция ребенка выбирается позже — в ленте дневника (чипы «Норма/Колики/Сыпь»)
 function openMealModal() {
   const h = new Date().getHours();
   const defType = (h >= 5 && h < 11) ? 'breakfast' : (h >= 11 && h < 16) ? 'lunch' : (h >= 16 && h < 19) ? 'snack' : 'dinner';
   state.modalMeal.type = defType;
-  state.modalMeal.reaction = 'ok';
   const body =
     '<div class="field"><label>Тип приема пищи</label><div class="seg modal-seg" id="meal-type-seg">' +
     Object.keys(MEAL_LABEL).map((t) =>
@@ -1607,11 +2342,7 @@ function openMealModal() {
     ).join('') + '</div></div>' +
     '<div class="field"><label for="meal-products">Продукты (через запятую)</label>' +
     '<textarea id="meal-products" maxlength="500" placeholder="Например: овсянка на молоке, банан, грецкие орехи"></textarea></div>' +
-    '<div class="check-row"><input type="checkbox" id="meal-new"><label for="meal-new">Новый продукт в рационе мамы</label></div>' +
-    '<div class="field"><label>Реакция ребенка</label><div class="seg modal-seg" id="meal-react-seg">' +
-    Object.keys(REACT_LABEL).map((r) =>
-      '<button type="button" data-action="meal-set-react" data-reaction="' + r + '"' + (r === 'ok' ? ' class="active"' : '') + '>' + REACT_LABEL[r] + '</button>'
-    ).join('') + '</div></div>';
+    '<div class="check-row"><input type="checkbox" id="meal-new"><label for="meal-new">Новый продукт в рационе мамы</label></div>';
   openModal('Прием пищи мамы', body, [
     { label: 'Сохранить', action: 'modal-ok', kind: 'btn-primary' },
     { label: 'Отмена', action: 'modal-cancel', kind: 'btn-ghost' }
@@ -1623,14 +2354,14 @@ function saveMeal() {
   const products = $('#meal-products').value.trim();
   if (!products) { toast('Укажите список продуктов'); return; }
   const now = new Date();
-  const day = parseDate(state.diaryDate || todayStr()); // пишем в просматриваемый день
-  const when = new Date(day.getFullYear(), day.getMonth(), day.getDate(), now.getHours(), now.getMinutes(), 0, 0);
+  // прием пищи добавляется на вкладке «Мама» — пишем в текущий день
+  const when = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), 0, 0);
   state.db.meals.push({
     id: uid(),
     mealType: state.modalMeal.type,
     products: products,
     isNew: $('#meal-new').checked,
-    reaction: state.modalMeal.reaction,
+    reaction: null, // реакция ребенка отмечается в ленте дневника
     time: when.toISOString(),
     updatedAt: now.toISOString()
   });
@@ -1727,6 +2458,7 @@ function openResetModal() {
     state.bottleVol = 0;
     state.feedMode = 'breast';
     state.bottleContent = 'milk';
+    state.diarySub = 'feed';
     saveDB();
     applyTheme();
     renderAll();
@@ -1743,8 +2475,9 @@ function openResetModal() {
 // и для всех динамических списков (лента дневника, чипы реакций и т.д.)
 document.addEventListener('click', (e) => {
   if (e.target === $('#modal-overlay')) { closeModal(); return; }
-  // клик мимо шапки и модалки закрывает поповеры
-  if (!e.target.closest('#app-header') && !e.target.closest('.modal')) closePopovers();
+  // клик мимо шапок и модалки закрывает поповеры (кроме клика по кнопке, к которой приянкорено контекстное меню — там toggle)
+  if (!e.target.closest('#app-header') && !e.target.closest('#mom-header') && !e.target.closest('.modal') &&
+      !(ctxAnchor && !$('#ctx-menu').hidden && ctxAnchor.contains(e.target))) closePopovers();
   const el = e.target.closest('[data-action]');
   if (!el || el.disabled) return;
   const item = el.closest('.feed-item');
@@ -1752,13 +2485,19 @@ document.addEventListener('click', (e) => {
   switch (el.dataset.action) {
     case 'tab': switchTab(el.dataset.tab); break;
     case 'sleep-toggle': toggleSleep(); break;
-    case 'hpop': togglePopover(el.dataset.pop); break;
+    case 'hpop': togglePopover(el.dataset.pop, el); break;
     case 'bell-tab':
       state.popBellTab = el.dataset.tab === 'due' ? 'due' : 'up';
       renderBellPopover();
       break;
     case 'bell-clear-due': clearDueReminders(); break;
     case 'module-toggle': toggleModule(el.dataset.module); break;
+    case 'module-caret': {
+      const mi = $('#mod-item-' + el.dataset.module);
+      if (mi) mi.classList.toggle('open');
+      renderSettings();
+      break;
+    }
     case 'feed-mode':
       state.feedMode = el.dataset.mode === 'bottle' ? 'bottle' : 'breast';
       renderHome();
@@ -1775,6 +2514,71 @@ document.addEventListener('click', (e) => {
     case 'diaper-quick': diaperQuick(el.dataset.type); break;
     case 'diaper-cons': diaperCons(el.dataset.cons); break;
     case 'diaper-cancel': state.pendingDiaperType = null; renderHome(); break;
+    case 'bath-toggle': toggleBath(); break;
+    case 'med-add': openMedModal(el.dataset.owner); break;
+    case 'med-sched':
+      state.modalMed.sched = el.dataset.sched === 'daily' ? 'daily' : 'none';
+      segActivate(el);
+      $('#med-time-field').hidden = state.modalMed.sched !== 'daily';
+      break;
+    case 'med-take': {
+      const mid = el.dataset.id, mown = el.dataset.owner;
+      const taken = medsOnDay(mown, todayStr()).some((L) => L.medId === mid);
+      if (!taken) { medTake(mown, mid); break; }
+      // повторное нажатие по принятому — меню отмены/повтора
+      toggleCtxMenu(el,
+        '<button type="button" class="ctx-item" data-action="ctx-pick" data-act="med-undo" data-owner="' + mown + '" data-id="' + mid + '">' + I('undo') + 'Отменить прием</button>' +
+        '<button type="button" class="ctx-item" data-action="ctx-pick" data-act="med-repeat" data-owner="' + mown + '" data-id="' + mid + '">' + I('plus') + 'Повторный прием</button>');
+      break;
+    }
+    case 'med-del': openMedDelete(el.dataset.owner, el.dataset.id); break;
+    case 'med-menu': {
+      const mid = el.dataset.id, mown = el.dataset.owner;
+      toggleCtxMenu(el,
+        '<button type="button" class="ctx-item" data-action="ctx-pick" data-act="med-edit" data-owner="' + mown + '" data-id="' + mid + '">' + I('edit') + 'Редактировать</button>' +
+        '<button type="button" class="ctx-item danger" data-action="ctx-pick" data-act="med-del" data-owner="' + mown + '" data-id="' + mid + '">' + I('trash') + 'Удалить</button>');
+      break;
+    }
+    case 'note-menu': {
+      const nid = el.dataset.id;
+      toggleCtxMenu(el,
+        '<button type="button" class="ctx-item" data-action="ctx-pick" data-act="note-edit" data-id="' + nid + '">' + I('edit') + 'Редактировать</button>' +
+        '<button type="button" class="ctx-item danger" data-action="ctx-pick" data-act="note-del" data-id="' + nid + '">' + I('trash') + 'Удалить</button>');
+      break;
+    }
+    case 'ctx-pick': {
+      const act = el.dataset.act;
+      closeCtxMenu();
+      if (act === 'med-edit') openMedModal(el.dataset.owner, el.dataset.id);
+      else if (act === 'med-del') openMedDelete(el.dataset.owner, el.dataset.id);
+      else if (act === 'med-undo') medUndo(el.dataset.owner, el.dataset.id);
+      else if (act === 'med-repeat') medTake(el.dataset.owner, el.dataset.id);
+      else if (act === 'note-edit') {
+        state.notesUI = { mode: 'edit', id: el.dataset.id };
+        renderMom();
+        const noteTa = $('#note-text');
+        if (noteTa) noteTa.focus();
+      } else if (act === 'note-del') openNoteDelete(el.dataset.id);
+      break;
+    }
+    case 'note-add':
+    case 'note-edit': {
+      const editing = el.dataset.action === 'note-edit';
+      state.notesUI = { mode: editing ? 'edit' : 'add', id: editing ? el.dataset.id : null };
+      renderMom();
+      const noteTa = $('#note-text');
+      if (noteTa) noteTa.focus();
+      break;
+    }
+    case 'note-open': state.notesUI = { mode: 'view', id: el.dataset.id }; renderMom(); break;
+    case 'note-save': saveNote(); break;
+    case 'note-cancel':
+    case 'note-back': state.notesUI = { mode: 'list', id: null }; renderMom(); break;
+    case 'note-del': openNoteDelete(el.dataset.id); break;
+    case 'diary-subtab':
+      state.diarySub = el.dataset.subtab === 'stats' ? 'stats' : 'feed';
+      renderDiary();
+      break;
     case 'symptom-add': addSymptom(el.dataset.type); break;
     case 'reminder-add': openReminderModal(); break;
     case 'rem-repeat':
@@ -1789,10 +2593,9 @@ document.addEventListener('click', (e) => {
     case 'noise-kind': setNoiseKind(el.dataset.kind); break;
     case 'day-prev': shiftDay(-1); break;
     case 'day-next': shiftDay(1); break;
-    case 'day-today': state.diaryDate = todayStr(); renderDiary(); break;
+    case 'day-today': state.diaryDate = todayStr(); renderDiary(); renderStats(todayStr()); break;
     case 'meal-add': openMealModal(); break;
     case 'meal-type': state.modalMeal.type = el.dataset.type; segActivate(el); break;
-    case 'meal-set-react': state.modalMeal.reaction = el.dataset.reaction; segActivate(el); break;
     case 'meal-react': if (item) setMealReaction(item.dataset.id, el.dataset.reaction); break;
     case 'ev-edit': if (item) openEditModal(item.dataset.kind, item.dataset.id); break;
     case 'ev-del': if (item) openDeleteModal(item.dataset.kind, item.dataset.id); break;
@@ -1801,7 +2604,7 @@ document.addEventListener('click', (e) => {
     case 'water-remove': waterAdd(-1); break;
     case 'water-goal': setWaterGoal(el.dataset.goal); break;
     case 'water-remind': toggleWaterRemind(); break;
-    case 'theme-set': setTheme(el.dataset.theme); break;
+    case 'theme-cycle': cycleTheme(); break;
     case 'export': exportBackup(); break;
     case 'import': $('#import-input').click(); break;
     case 'reset': openResetModal(); break;
@@ -1839,6 +2642,10 @@ $('#noise-vol').addEventListener('input', (e) => {
   Noise.setVolume(Number(e.target.value) / 100);
 });
 
+$('#noise-vol-mom').addEventListener('input', (e) => {
+  Noise.setVolume(Number(e.target.value) / 100);
+});
+
 $('#import-input').addEventListener('change', (e) => {
   const f = e.target.files && e.target.files[0];
   e.target.value = ''; // чтобы тот же файл можно было выбрать повторно
@@ -1851,7 +2658,7 @@ document.addEventListener('keydown', (e) => {
 
 // ---- Переключение вкладок ----
 function switchTab(tab) {
-  state.tab = ['home', 'diary', 'stats', 'settings'].includes(tab) ? tab : 'home';
+  state.tab = ['home', 'mom', 'diary', 'settings'].includes(tab) ? tab : 'home';
   $$('.page').forEach((p) => p.classList.toggle('active', p.id === 'page-' + state.tab));
   $$('#tabbar .tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
   window.scrollTo(0, 0);
@@ -1860,8 +2667,8 @@ function switchTab(tab) {
 
 function renderTab(tab) {
   if (tab === 'home') renderHome();
+  else if (tab === 'mom') renderMom();
   else if (tab === 'diary') renderDiary();
-  else if (tab === 'stats') renderStats();
   else renderSettings();
 }
 
@@ -1870,6 +2677,7 @@ function shiftDay(n) {
   if (s > todayStr()) return; // в будущее не уходим
   state.diaryDate = s;
   renderDiary();
+  renderStats(s); // листалка сверху действует и на статистику
 }
 
 // ---- Тикер: живые таймеры, значки в шапке и смена суток ----
@@ -1880,7 +2688,8 @@ function tick() {
     if (f) $('#t-' + side).textContent = fmtClock(now - new Date(f.start).getTime());
   }
   renderStatus();     // таймер бодрствования/сна + подсказка укладывания
-  renderHeaderIcons(); // точки-индикаторы воды и колокольчика
+  renderHeaderIcons(); // точки-индикаторы колокольчика
+  if (state.db.settings.modules.bath) renderBath(); // таймер купания
   const t = todayStr();
   if (t !== state.todayStr) { // наступили новые сутки
     state.todayStr = t;
